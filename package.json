@@ -1,0 +1,44 @@
+{
+  "name": "selah-bible",
+  "version": "0.1.0",
+  "description": "Bible app for web, Android and iOS: public-domain translations, stories, read-aloud and widgets",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p .",
+    "check:content": "node scripts/check-content.ts",
+    "build:native": "NATIVE=1 vite build && rm -rf dist/pdf && cap sync",
+    "pdfs": "python3 scripts/pdf/build_pdfs.py",
+    "deploy": "npm run build && wrangler pages deploy dist --project-name selah-bible"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@capacitor-community/text-to-speech": "^9.0.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/preferences": "^9.0.2",
+    "@capacitor/share": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
+    "@fontsource-variable/literata": "^5.3.1",
+    "@fontsource-variable/source-serif-4": "^5.3.2",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vite-plugin-pwa": "^2.0.0"
+  },
+  "type": "module"
+}

@@ -1,0 +1,109 @@
+import { useEffect, useState } from 'react';
+import { Icon } from './components/Icon.tsx';
+import { Player } from './components/Player.tsx';
+import { Spinner, Toaster } from './components/ui.tsx';
+import { loadIndex } from './lib/bible.ts';
+import { useRoute } from './lib/router.ts';
+import { useStore } from './lib/store.ts';
+import { usePlayer } from './lib/tts.ts';
+import { startWidgetSync } from './lib/native.ts';
+import { Today } from './pages/Today.tsx';
+import { Read } from './pages/Read.tsx';
+import { Stories, StoryPage } from './pages/Stories.tsx';
+import { FeelList, FeelPage } from './pages/Feel.tsx';
+import { Search } from './pages/Search.tsx';
+import { Saved } from './pages/Saved.tsx';
+import { Library } from './pages/Library.tsx';
+import { Settings } from './pages/Settings.tsx';
+
+const TABS = [
+  { id: 'today', label: 'Today', icon: 'today' },
+  { id: 'read', label: 'Bible', icon: 'read' },
+  { id: 'stories', label: 'Stories', icon: 'stories' },
+  { id: 'feel', label: 'Comfort', icon: 'heart' },
+  { id: 'search', label: 'Search', icon: 'search' },
+];
+const MORE = [
+  { id: 'saved', label: 'Saved', icon: 'saved' },
+  { id: 'library', label: 'Library', icon: 'library' },
+  { id: 'settings', label: 'Settings', icon: 'settings' },
+];
+
+function useAppearance() {
+  const theme = useStore((s) => s.theme);
+  const size = useStore((s) => s.fontSize);
+  const lh = useStore((s) => s.lineHeight);
+  useEffect(() => {
+    const mq = matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      const t = theme === 'auto' ? (mq.matches ? 'night' : 'paper') : theme;
+      document.documentElement.dataset.theme = t;
+      const bg = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim();
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
+    };
+    apply();
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, [theme]);
+  useEffect(() => {
+    document.documentElement.style.setProperty('--text-size', `${size}px`);
+    document.documentElement.style.setProperty('--text-leading', String(lh));
+  }, [size, lh]);
+}
+
+export function App() {
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const { parts } = useRoute();
+  const player = usePlayer();
+  useAppearance();
+  useEffect(() => { loadIndex().then(() => { setReady(true); startWidgetSync(); }, () => setFailed(true)); }, []);
+
+  const section = parts[0] ?? 'today';
+  const page = !ready ? (failed ? <div className="empty"><div className="serif">Couldn’t start</div><p>Check your internet connection and reload.</p></div> : <Spinner />)
+    : section === 'read' ? <Read />
+    : section === 'stories' ? (parts[1] ? <StoryPage id={parts[1]} /> : <Stories />)
+    : section === 'feel' ? (parts[1] ? <FeelPage id={parts[1]} /> : <FeelList />)
+    : section === 'search' ? <Search />
+    : section === 'saved' ? <Saved />
+    : section === 'library' ? <Library />
+    : section === 'settings' ? <Settings />
+    : <Today />;
+
+  // on phones, Saved/Library/Settings are reached from the Today header; keep the tab bar to five items (HIG)
+  const tabActive = (id: string) => (id === section || (id === 'today' && MORE.some((m) => m.id === section)) ? 'page' : undefined);
+
+  return (
+    <div className="shell">
+      <nav className="sidebar" aria-label="Main">
+        <div className="brand">Selah<small>Read · Listen · Rest</small></div>
+        {[...TABS, ...MORE].map((t, i) => (
+          <a key={t.id} href={`#/${t.id}`} aria-current={t.id === section ? 'page' : undefined} style={i === TABS.length ? { marginTop: 18 } : undefined}>
+            <Icon name={t.icon} size={20} />{t.label}
+          </a>
+        ))}
+      </nav>
+      <main className={'main' + (player.tracks.length ? ' with-player' : '')} key={section + (parts[1] ?? '')}>
+        {section === 'today' && <MobileMore />}
+        {page}
+      </main>
+      <nav className="tabbar" aria-label="Main">
+        {TABS.map((t) => (
+          <a key={t.id} href={`#/${t.id}`} aria-current={tabActive(t.id)}>
+            <Icon name={t.icon} size={24} />{t.label}
+          </a>
+        ))}
+      </nav>
+      <Player />
+      <Toaster />
+    </div>
+  );
+}
+
+function MobileMore() {
+  return (
+    <div className="mobile-more" style={{ display: 'flex', justifyContent: 'flex-end', gap: 0, padding: '6px 8px 0', maxWidth: 720, margin: '0 auto' }}>
+      {MORE.map((m) => <a key={m.id} className="icon-btn" href={`#/${m.id}`} aria-label={m.label} title={m.label}><Icon name={m.icon} /></a>)}
+    </div>
+  );
+}

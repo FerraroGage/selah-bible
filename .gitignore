@@ -1,0 +1,12 @@
+node_modules
+dist
+public/pdf/*.pdf
+android/app/build
+android/.gradle
+android/build
+android/local.properties
+ios/App/build
+*.jks
+*.keystore
+.DS_Store
+release/
