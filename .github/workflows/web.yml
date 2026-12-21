@@ -8,6 +8,8 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      HAS_CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,7 +22,14 @@ jobs:
       - name: Typeset and verify the PDF Bibles
         run: pip install typst pypdf && npm run pdfs
       - run: npm run build
+      # The built site is kept as a download either way, so you can host it anywhere.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: selah-website
+          path: dist
+      # Skipped until the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets are added.
       - name: Deploy
+        if: env.HAS_CLOUDFLARE == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
