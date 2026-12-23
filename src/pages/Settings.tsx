@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { TextSettings } from '../components/TextSettings.tsx';
 import { Seg, toast } from '../components/ui.tsx';
+import { InstallHelp } from '../components/InstallHelp.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { setState, useStore } from '../lib/store.ts';
 import { listVoices, ttsAvailable, configure, play, type Voice } from '../lib/tts.ts';
@@ -73,9 +74,11 @@ export function Settings() {
         </div>
         <p className="faint small">
           {native ? 'Long-press your home screen, tap Widgets (or +), and add Selah. Changes here update the widget automatically.'
-            : 'Home-screen widgets are available in the Android and iPhone apps. In the browser, the Today screen is your widget board — tap Edit there to arrange it.'}
+            : 'Home-screen widgets need the Android app. In the browser, use the Today screen instead, and tap Edit there to arrange it.'}
         </p>
       </section>
+
+      <InstallHelp />
 
       <section className="section">
         <div className="section-head"><h2 className="h2">About</h2></div>

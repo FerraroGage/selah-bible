@@ -14,7 +14,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icons/*.png', 'icons/icon.svg'],
       manifest: {
-        name: 'Selah — Bible',
+        name: 'Selah Bible',
         short_name: 'Selah',
         description: 'Read and listen to the Bible. Stories, comfort and a verse for every day.',
         theme_color: '#fbf8f2',

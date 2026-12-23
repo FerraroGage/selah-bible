@@ -21,8 +21,8 @@ jobs:
       - name: Build web bundle and sync into the Android project
         run: npm run build:native
         env:
-          # where the app downloads PDFs from (your Cloudflare Pages site), e.g. https://selah-bible.pages.dev/pdf/
-          VITE_PDF_BASE: ${{ vars.PDF_BASE_URL }}
+          # where the app downloads PDFs from (the website). Set the PDF_BASE_URL variable to use another site.
+          VITE_PDF_BASE: ${{ vars.PDF_BASE_URL || 'https://ferrarogage.github.io/selah-bible/pdf/' }}
       - name: Decode release keystore (optional)
         if: env.HAS_KEYSTORE == 'true'
         run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > $RUNNER_TEMP/release.jks && echo "SELAH_KEYSTORE=$RUNNER_TEMP/release.jks" >> $GITHUB_ENV

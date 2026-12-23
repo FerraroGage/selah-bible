@@ -94,6 +94,11 @@ await step('pin a verse and see it on Today', async () => {
   await p.goto(base + '#/today');
   await p.waitForSelector('text=Isaiah 40:31');
 });
+await step('settings shows install steps, this device first', async () => {
+  await p.goto(base + '#/settings');
+  const first = p.locator('section', { hasText: 'Install Selah' }).locator('.row').first();
+  expect((await first.textContent()).startsWith('iPhone or iPad'), 'wrong device first');
+});
 console.log(errors.length ? 'page errors:\n' + errors.join('\n') : 'no page errors');
 await b.close();
 process.exit(failed || errors.length ? 1 : 0);
