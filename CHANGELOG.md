@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Traits replaces Comfort. Pick one, like strength or forgiveness, and you see who showed it and the verse where it happens (14 traits, 76 moments).
+- Search now sits at the top of the Bible tab and no longer has its own.
+- Saved got the open spot in the tab bar.
+- The crisis-line note moved to the sadness, suffering, grief and anxiety themes in Stories.
+
 ## 0.1.0 (2026-12-21)
 
 First public release.

@@ -287,12 +287,14 @@ textarea.field { min-height: 110px; resize: vertical; font-family: var(--serif);
 @media (min-width: 640px) { .person-index { columns: 3; } }
 .person-index a { display: flex; justify-content: space-between; break-inside: avoid; padding: 9px 0; border-bottom: 0.5px solid var(--rule); text-decoration: none; }
 
-/* ---------- Feelings ---------- */
-.feel-list .row .t { font-family: var(--serif); font-size: 19px; }
-.passage { padding: 18px 0 8px; border-bottom: 1px solid var(--rule); }
-.passage h3 { margin: 0; font: 600 14px/1.3 var(--ui); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.passage .why { color: var(--ink-2); font-size: 13.5px; margin: 2px 0 6px; }
-.passage .scripture { padding: 4px 0 8px; margin: 0; max-width: none; }
+/* ---------- Traits ---------- */
+.trait-list .row .t { font-family: var(--serif); font-size: 19px; }
+.moment { padding: 24px 0 14px; border-bottom: 1px solid var(--rule); }
+.moment .h2 { margin-top: 8px; }
+.moment .how { color: var(--ink-2); font-size: 15px; margin: 4px 0 6px; }
+.moment .scripture { padding: 4px 0 8px; margin: 0; max-width: none; }
+.moment-foot { display: flex; align-items: center; gap: 6px; }
+.moment-foot .small { flex: 1; }
 .care {
   margin: 20px 0 4px; padding: 14px 16px; border-radius: 12px; background: var(--paper-2); font-size: 14px; color: var(--ink-2);
 }
@@ -301,7 +303,10 @@ textarea.field { min-height: 110px; resize: vertical; font-family: var(--serif);
 /* ---------- Search ---------- */
 .search-box { position: relative; margin: 12px 0 8px; }
 .search-box svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); }
-.search-box .field { padding-left: 40px; font-size: 16px; }
+.search-box .field { padding-left: 40px; padding-right: 46px; font-size: 16px; }
+.search-box input::-webkit-search-cancel-button { display: none; }
+.search-box .icon-btn { position: absolute; right: 0; top: 0; }
+.search-box .icon-btn svg { position: static; transform: none; }
 .hit { padding: 12px 0; border-bottom: 0.5px solid var(--rule); display: block; text-decoration: none; }
 .hit .ref { font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .hit .txt { font: 400 16.5px/1.5 var(--serif); margin-top: 2px; }

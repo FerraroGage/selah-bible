@@ -16,7 +16,7 @@ export default defineConfig({
       manifest: {
         name: 'Selah Bible',
         short_name: 'Selah',
-        description: 'Read and listen to the Bible. Stories, comfort and a verse for every day.',
+        description: 'Read and listen to the Bible. Stories, people of character and a verse for every day.',
         theme_color: '#fbf8f2',
         background_color: '#fbf8f2',
         display: 'standalone',
@@ -30,7 +30,7 @@ export default defineConfig({
         shortcuts: [
           { name: 'Verse of the day', url: './#/today' },
           { name: 'Continue reading', url: './#/read' },
-          { name: 'How are you feeling?', url: './#/feel' },
+          { name: 'Traits', url: './#/traits' },
         ],
       },
       workbox: {

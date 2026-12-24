@@ -36,14 +36,31 @@ await step('saved list shows the verse and the note', async () => {
   await p.waitForSelector('text=Not to condemn.');
 });
 await step('search jumps to a typed reference', async () => {
-  await p.goto(base + '#/search');
+  await p.goto(base + '#/read');
   await p.fill('input[type=search]', 'ps 23');
   await p.click('text=Go to Psalms 23');
   await p.waitForSelector('[data-key="PSA.23.1"]');
 });
 await step('full-text search finds verses', async () => {
-  await p.goto(base + '#/search?q=' + encodeURIComponent('still waters'));
+  await p.goto(base + '#/read/PSA/23');
+  await p.locator('input[type=search]').pressSequentially('still waters', { delay: 60 });
   await p.waitForSelector('.hit mark');
+  expect(await p.inputValue('input[type=search]') === 'still waters', 'typing was interrupted');
+});
+await step('a result opens the verse, and back returns to the results', async () => {
+  await p.click('.hit');
+  await p.waitForSelector('.reader-top');
+  expect(await p.inputValue('input[type=search]') === '', 'search box not cleared');
+  await p.goBack();
+  await p.waitForSelector('.hit mark');
+  await p.click('button[aria-label="Clear search"]');
+  await p.waitForSelector('[data-key^="PSA.23"]');
+});
+await step('old search and comfort links still work', async () => {
+  await p.goto(base + '#/search?q=shepherd');
+  await p.waitForSelector('.hit mark');
+  await p.goto(base + '#/feel/afraid');
+  await p.waitForSelector('.trait-list');
 });
 await step('switch translation to KJV', async () => {
   await p.goto(base + '#/read/GEN/1');
@@ -68,10 +85,13 @@ await step('stories: people, parables, random', async () => {
   await p.click('button:has-text("Surprise me")');
   await p.waitForSelector('.story-hero .h1');
 });
-await step('comfort page shows passages and stories', async () => {
-  await p.goto(base + '#/feel/afraid');
-  await p.waitForSelector('text=Psalms 27:1–14');
-  await p.waitForSelector('text=Jesus Calms the Storm');
+await step('a trait shows who showed it, the verse, and opens the story', async () => {
+  await p.goto(base + '#/traits');
+  await p.click('.tabbar a:has-text("Traits")');
+  await p.click('.trait-list a:has-text("Strength")');
+  await p.waitForSelector('text=David found strength in the LORD');
+  await p.click('.moment >> nth=0 >> text=Read the story');
+  await p.waitForSelector('text=David Finds Strength in God');
 });
 await step('listen reads verse by verse and highlights the current verse', async () => {
   // Headless browsers have no voices; stand in a fake engine that "speaks" each utterance for 120 ms.

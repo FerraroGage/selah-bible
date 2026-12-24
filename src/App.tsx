@@ -3,15 +3,14 @@ import { Icon } from './components/Icon.tsx';
 import { Player } from './components/Player.tsx';
 import { Spinner, Toaster } from './components/ui.tsx';
 import { loadIndex } from './lib/bible.ts';
-import { useRoute } from './lib/router.ts';
+import { go, useRoute } from './lib/router.ts';
 import { useStore } from './lib/store.ts';
 import { usePlayer } from './lib/tts.ts';
 import { startWidgetSync } from './lib/native.ts';
 import { Today } from './pages/Today.tsx';
 import { Read } from './pages/Read.tsx';
 import { Stories, StoryPage } from './pages/Stories.tsx';
-import { FeelList, FeelPage } from './pages/Feel.tsx';
-import { Search } from './pages/Search.tsx';
+import { TraitList, TraitPage } from './pages/Traits.tsx';
 import { Saved } from './pages/Saved.tsx';
 import { Library } from './pages/Library.tsx';
 import { Settings } from './pages/Settings.tsx';
@@ -20,11 +19,10 @@ const TABS = [
   { id: 'today', label: 'Today', icon: 'today' },
   { id: 'read', label: 'Bible', icon: 'read' },
   { id: 'stories', label: 'Stories', icon: 'stories' },
-  { id: 'feel', label: 'Comfort', icon: 'heart' },
-  { id: 'search', label: 'Search', icon: 'search' },
+  { id: 'traits', label: 'Traits', icon: 'heart' },
+  { id: 'saved', label: 'Saved', icon: 'saved' },
 ];
 const MORE = [
-  { id: 'saved', label: 'Saved', icon: 'saved' },
   { id: 'library', label: 'Library', icon: 'library' },
   { id: 'settings', label: 'Settings', icon: 'settings' },
 ];
@@ -54,23 +52,27 @@ function useAppearance() {
 export function App() {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  const { parts } = useRoute();
+  const { parts, path } = useRoute();
   const player = usePlayer();
   useAppearance();
   useEffect(() => { loadIndex().then(() => { setReady(true); startWidgetSync(); }, () => setFailed(true)); }, []);
 
   const section = parts[0] ?? 'today';
+  // Search and Comfort used to be their own pages; old links and home-screen shortcuts still land somewhere useful.
+  useEffect(() => {
+    if (section === 'search') go('/read' + path.slice('/search'.length), true);
+    if (section === 'feel') go('/traits', true);
+  }, [section, path]);
   const page = !ready ? (failed ? <div className="empty"><div className="serif">Couldn’t start</div><p>Check your internet connection and reload.</p></div> : <Spinner />)
     : section === 'read' ? <Read />
     : section === 'stories' ? (parts[1] ? <StoryPage id={parts[1]} /> : <Stories />)
-    : section === 'feel' ? (parts[1] ? <FeelPage id={parts[1]} /> : <FeelList />)
-    : section === 'search' ? <Search />
+    : section === 'traits' ? (parts[1] ? <TraitPage id={parts[1]} /> : <TraitList />)
     : section === 'saved' ? <Saved />
     : section === 'library' ? <Library />
     : section === 'settings' ? <Settings />
     : <Today />;
 
-  // on phones, Saved/Library/Settings are reached from the Today header; keep the tab bar to five items (HIG)
+  // on phones, Library/Settings are reached from the Today header; keep the tab bar to five items (HIG)
   const tabActive = (id: string) => (id === section || (id === 'today' && MORE.some((m) => m.id === section)) ? 'page' : undefined);
 
   return (

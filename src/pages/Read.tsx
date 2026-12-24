@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../components/Icon.tsx';
 import { Scripture } from '../components/Scripture.tsx';
 import { Sheet, Spinner } from '../components/ui.tsx';
@@ -9,6 +9,8 @@ import { setState, useStore } from '../lib/store.ts';
 import { go, useRoute } from '../lib/router.ts';
 import { listen } from '../lib/listen.ts';
 import { usePlayer } from '../lib/tts.ts';
+import { parseHuman } from '../lib/ref.ts';
+import { SearchResults, openRef } from './Search.tsx';
 
 export function Read() {
   const { parts, query } = useRoute();
@@ -22,6 +24,25 @@ export function Read() {
   const [picker, setPicker] = useState<'book' | 'tr' | 'text' | null>(null);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const player = usePlayer();
+  const [q, setQ] = useState(query.get('q') ?? '');
+  const [found, setFound] = useState(q.trim());   // q after a short pause, so typing stays quick
+  const box = useRef<HTMLInputElement>(null);
+  const searching = q.trim() !== '';
+
+  useEffect(() => { const t = setTimeout(() => setFound(q.trim()), 220); return () => clearTimeout(t); }, [q]);
+  // Keep the search in the address, so going back from a verse returns to the results.
+  useEffect(() => {
+    const [path, qs = ''] = (location.hash.slice(1) || '/read').split('?');
+    const params = new URLSearchParams(qs);
+    if (!path.startsWith('/read') || (params.get('q') ?? '') === found) return;
+    if (found) params.set('q', found); else params.delete('q');
+    history.replaceState(null, '', `#${path}${params.size ? `?${params}` : ''}`);
+  }, [found]);
+  useEffect(() => {
+    const f = () => { const v = new URLSearchParams(location.hash.split('?')[1]).get('q') ?? ''; setQ(v); setFound(v); };
+    addEventListener('hashchange', f);
+    return () => removeEventListener('hashchange', f);
+  }, []);
 
   useEffect(() => { setData(null); setError(null); loadTranslation(tr).then(setData, (e) => setError(String(e.message || e))); }, [tr]);
 
@@ -37,7 +58,7 @@ export function Read() {
 
   // remember place and the day's reading
   useEffect(() => {
-    if (!verses.length) return;
+    if (!verses.length || searching) return;
     setState((s) => ({ position: { b, c }, readDays: s.readDays.includes(todayISO()) ? s.readDays : [...s.readDays, todayISO()].slice(-400) }));
     setSel(new Set());
     if (focus) {
@@ -47,7 +68,7 @@ export function Read() {
         setSel(new Set([`${b}.${c}.${focus}`]));
       });
     } else window.scrollTo(0, 0);
-  }, [verses, b, c, focus]);
+  }, [verses, b, c, focus, searching]);
 
   const prev = bi < 0 ? null : c > 1 ? { b, c: c - 1 } : bi > 0 ? { b: books[bi - 1].id, c: books[bi - 1].chapters } : null;
   const next = bi < 0 ? null : c < books[bi].chapters ? { b, c: c + 1 } : bi < books.length - 1 ? { b: books[bi + 1].id, c: 1 } : null;
@@ -55,7 +76,7 @@ export function Read() {
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest('input,textarea,select') || picker) return;
+      if ((e.target as HTMLElement).closest('input,textarea,select') || picker || searching) return;
       if (e.key === 'ArrowLeft' && prev) go(href(prev).slice(1));
       if (e.key === 'ArrowRight' && next) go(href(next).slice(1));
     };
@@ -79,6 +100,18 @@ export function Read() {
 
   return (
     <div className="page">
+      <form className="search-box reader-search" role="search" onSubmit={(e) => {
+        e.preventDefault();
+        const jump = parseHuman(q, books);
+        if (jump) openRef(jump);
+        box.current?.blur();
+      }}>
+        <Icon name="search" size={18} />
+        <input ref={box} className="field" type="search" value={q} onChange={(e) => setQ(e.target.value)} enterKeyHint="search"
+          placeholder="Search words, John 3:16, stories" aria-label="Search the Bible" autoComplete="off" />
+        {searching && <button type="button" className="icon-btn" aria-label="Clear search" onClick={() => { setQ(''); setFound(''); }}><Icon name="close" size={18} /></button>}
+      </form>
+      {searching ? <SearchResults q={found} tr={tr} data={data} /> : <>
       <div className="topbar reader-top">
         <button className="ref-btn" onClick={() => setPicker('book')} aria-label={`Choose book and chapter, currently ${title}`}>
           {title}<Icon name="chevronDown" size={16} />
@@ -110,7 +143,9 @@ export function Read() {
         </article>
       )}
 
-      {sel.size > 0 && <VerseActions keys={[...sel]} verses={verses} tr={tr} onDone={() => setSel(new Set())} onListen={startListening} />}
+      </>}
+
+      {!searching && sel.size > 0 && <VerseActions keys={[...sel]} verses={verses} tr={tr} onDone={() => setSel(new Set())} onListen={startListening} />}
       {picker === 'book' && <BookPicker current={{ b, c }} tr={tr} onClose={() => setPicker(null)} />}
       {picker === 'tr' && <TranslationPicker onClose={() => setPicker(null)} />}
       {picker === 'text' && <Sheet title="Text" onClose={() => setPicker(null)}><TextSettings /></Sheet>}

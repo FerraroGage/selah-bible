@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 export type Theme = 'auto' | 'paper' | 'sepia' | 'night';
 export type Highlight = 'gold' | 'sage' | 'sky' | 'rose';
-export type WidgetId = 'votd' | 'continue' | 'feelings' | 'story' | 'pinned' | 'saved' | 'streak';
+export type WidgetId = 'votd' | 'continue' | 'traits' | 'story' | 'pinned' | 'saved' | 'streak';
 
 export interface Mark { key: string; at: number; color?: Highlight; saved?: boolean; note?: string }
 export interface State {
@@ -30,7 +30,7 @@ const DEFAULT: State = {
   translation: 'BSB', theme: 'auto', fontSize: 19, lineHeight: 1.65, verseNumbers: true, layout: 'paragraph', font: 'literata',
   position: null, marks: {}, savedStories: [], pinned: 'PSA 46:1',
   widgets: [
-    { id: 'votd', on: true }, { id: 'continue', on: true }, { id: 'feelings', on: true }, { id: 'story', on: true },
+    { id: 'votd', on: true }, { id: 'continue', on: true }, { id: 'traits', on: true }, { id: 'story', on: true },
     { id: 'pinned', on: true }, { id: 'saved', on: true }, { id: 'streak', on: false },
   ],
   nativeWidget: { content: 'votd', style: 'paper' },
@@ -42,6 +42,8 @@ function load(): State {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || '{}');
     const s = { ...DEFAULT, ...raw } as State;
+    // the Comfort widget became Traits; keep its place and on/off choice
+    s.widgets = s.widgets.map((w) => ((w.id as string) === 'feelings' ? { ...w, id: 'traits' } : w));
     // keep widgets list complete if new widgets were added in an update
     for (const w of DEFAULT.widgets) if (!s.widgets.some((x) => x.id === w.id)) s.widgets.push(w);
     return s;

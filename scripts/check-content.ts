@@ -3,7 +3,7 @@
 // Run: node scripts/check-content.ts
 import fs from 'node:fs';
 import { STORIES } from '../src/content/stories.ts';
-import { FEELINGS } from '../src/content/feelings.ts';
+import { TRAITS } from '../src/content/traits.ts';
 import { VOTD } from '../src/content/votd.ts';
 import { parseRef, versesIn } from '../src/lib/ref.ts';
 
@@ -39,7 +39,15 @@ for (const s of STORIES) {
   ids.add(s.id);
   check(`story ${s.id}`, s.ref, STRICT);
 }
-for (const f of FEELINGS) for (const p of f.passages) check(`feeling ${f.id}`, p.ref, STRICT);
+// Each trait moment must sit inside the story it links to.
+for (const t of TRAITS) for (const m of t.moments) {
+  check(`trait ${t.id}`, m.verse, STRICT);
+  const story = STORIES.find((s) => s.id === m.story);
+  if (!story) { err(`trait ${t.id}: no story ${m.story}`); continue; }
+  const keys = (ref: string) => parseRef(ref).flatMap((sp) => [...versesIn(sp, (c) => data.BSB[sp.b].c[c - 1].length)].map(([c, v]) => `${sp.b}.${c}.${v}`));
+  const inside = new Set(keys(story.ref));
+  if (!keys(m.verse).every((k) => inside.has(k))) err(`trait ${t.id}: ${m.verse} is outside ${m.story} (${story.ref})`);
+}
 const seen = new Set<string>();
 for (const v of VOTD) { if (seen.has(v)) warn(`VOTD duplicate ${v}`); seen.add(v); check('votd', v, STRICT); }
 
@@ -55,5 +63,5 @@ for (const s of STORIES) {
     if (!hit) warn(`story ${s.id}: quote not found verbatim: ${q}`);
   }
 }
-console.log(`\n${STORIES.length} stories, ${FEELINGS.length} feelings, ${VOTD.length} daily verses — ${errors} errors, ${warnings} warnings`);
+console.log(`\n${STORIES.length} stories, ${TRAITS.length} traits (${TRAITS.reduce((n, t) => n + t.moments.length, 0)} moments), ${VOTD.length} daily verses — ${errors} errors, ${warnings} warnings`);
 if (errors) process.exit(1);

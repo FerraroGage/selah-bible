@@ -7,11 +7,11 @@ import { setState, streak, updateMark, useStore, type WidgetId } from '../lib/st
 import { votdRef } from '../lib/native.ts';
 import { listen } from '../lib/listen.ts';
 import { STORIES } from '../content/stories.ts';
-import { FEELINGS } from '../content/feelings.ts';
+import { TRAITS } from '../content/traits.ts';
 import { go } from '../lib/router.ts';
 
 const WIDGET_NAMES: Record<WidgetId, string> = {
-  votd: 'Verse of the day', continue: 'Continue reading', feelings: 'How are you feeling?', story: 'A story to read',
+  votd: 'Verse of the day', continue: 'Continue reading', traits: 'When someone showed…', story: 'A story to read',
   pinned: 'Pinned verse', saved: 'Recently saved', streak: 'Reading rhythm',
 };
 
@@ -48,7 +48,7 @@ function Widget({ id }: { id: WidgetId }) {
   switch (id) {
     case 'votd': return <VerseOfDay />;
     case 'continue': return <Continue />;
-    case 'feelings': return <Feelings />;
+    case 'traits': return <Traits />;
     case 'story': return <StoryTile />;
     case 'pinned': return <Pinned />;
     case 'saved': return <RecentSaved />;
@@ -100,12 +100,12 @@ function Continue() {
   );
 }
 
-function Feelings() {
+function Traits() {
   return (
     <section className="tile">
-      <div className="tile-head"><span className="eyebrow">How are you feeling?</span><a className="link" href="#/feel">All</a></div>
+      <div className="tile-head"><span className="eyebrow">When someone showed…</span><a className="link" href="#/traits">All</a></div>
       <div className="chips" style={{ marginTop: 4 }}>
-        {FEELINGS.slice(0, 8).map((f) => <a key={f.id} className="chip" href={`#/feel/${f.id}`}>{f.label}</a>)}
+        {TRAITS.slice(0, 8).map((t) => <a key={t.id} className="chip" href={`#/traits/${t.id}`}>{t.label}</a>)}
       </div>
     </section>
   );

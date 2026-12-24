@@ -16,6 +16,8 @@ export const THEME_LABELS: Record<Theme, string> = {
   faith: 'Faith', love: 'Love & friendship', temptation: 'Temptation', family: 'Family', wisdom: 'Wisdom',
 };
 
+const HEAVY: Theme[] = ['sadness', 'suffering', 'grief', 'anxiety'];
+
 type Order = State['storyOrder'];
 const ORDERS: [Order, string][] = [['chronological', 'Timeline'], ['parables', 'Parables'], ['miracles', 'Miracles'], ['people', 'People'], ['themes', 'Themes']];
 
@@ -58,6 +60,13 @@ export function Stories() {
       <div className="page">
         <TopBar backTo="/stories" title={person ?? THEME_LABELS[theme!]} />
         <p className="lede" style={{ marginTop: 16 }}>{list.length} {list.length === 1 ? 'story' : 'stories'}, in the order they happened.</p>
+        {theme && HEAVY.includes(theme) && (
+          <div className="care" role="note">
+            <strong>You don’t have to carry this alone.</strong> If you’re thinking about hurting yourself, please reach out now:
+            in the US call or text <a href="tel:988"><strong>988</strong></a> (Suicide &amp; Crisis Lifeline). Elsewhere, find a local line at{' '}
+            <a href="https://findahelpline.com" target="_blank" rel="noreferrer">findahelpline.com</a>.
+          </div>
+        )}
         <ul className="rows" style={{ marginTop: 8 }}>{list.map((s) => <StoryRow key={s.id} s={s} />)}</ul>
       </div>
     );
