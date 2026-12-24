@@ -30,9 +30,6 @@ jobs:
         with:
           name: selah-website
           path: dist
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
       # Skipped until the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets are added.
       - name: Deploy to Cloudflare Pages
         if: env.HAS_CLOUDFLARE == 'true'
@@ -42,19 +39,31 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist --project-name selah-bible
 
-  # Skipped until GitHub Pages is turned on (Settings > Pages > Source: GitHub Actions).
+  # GitHub Pages serves the gh-pages branch, so publishing means committing the built site there.
   github-pages:
     needs: build
-    if: github.event.repository.has_pages
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
-      pages: write
-      id-token: write
+      contents: write
     concurrency:
       group: github-pages
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - id: deploy
-        uses: actions/deploy-pages@v4
+      - uses: actions/checkout@v4
+        with: { ref: gh-pages }
+      - name: Clear out the old site
+        run: git rm -rq .
+      - uses: actions/download-artifact@v4
+        with:
+          name: selah-website
+          path: .
+      - name: Commit and push
+        run: |
+          test -s index.html
+          touch .nojekyll
+          git add -A
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Publish the website from ${GITHUB_SHA::7}"
+          git push origin gh-pages

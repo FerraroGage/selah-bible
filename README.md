@@ -47,8 +47,8 @@ npm run build && npm run preview && node tests/smoke.mjs   # end-to-end smoke te
 The web app needs Node 22 or newer. The Capacitor CLI needs **Node 24+**.
 
 ## Deploy the website
-`.github/workflows/web.yml` typesets the PDFs, builds the site and publishes it to GitHub Pages on every push to `main`.
-In a fork, turn Pages on first: Settings, Pages, Source: GitHub Actions.
+`.github/workflows/web.yml` typesets the PDFs, builds the site and commits it to the `gh-pages` branch on every push to `main`.
+In a fork, copy the `gh-pages` branch too, then turn Pages on: Settings, Pages, Deploy from a branch, `gh-pages`.
 
 It can also go to Cloudflare Pages if you add the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 To upload it from your own machine, run `npx wrangler login` once, then:
