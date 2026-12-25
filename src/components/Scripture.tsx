@@ -54,7 +54,7 @@ export function Scripture({ verses, selected, speakingKey, onVerse, layout: forc
   };
 
   return (
-    <div className={`scripture${font}${layout === 'verse' ? ' verse-mode' : ''}${s.verseNumbers ? '' : ' hide-vn'} ${className}`}>
+    <div className={`scripture${font}${layout === 'verse' ? ' verse-mode' : ''}${s.verseNumbers ? '' : ' hide-vn'}${s.justify ? ' justify' : ''} ${className}`}>
       {blocks.map((bl, i) => (
         <p key={i} className={bl.poetry ? 'poetry' : undefined}>
           {bl.verses.map((v) => {

@@ -13,6 +13,10 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <title>Selah Bible</title>
     <style>html,body{background:#fbf8f2}@media (prefers-color-scheme:dark){html,body{background:#161411}}</style>
+    <script>
+      // paint the chosen page colour before the app loads, so it never flashes white
+      try { var t = JSON.parse(localStorage.getItem('selah:v1')).theme, c = { paper: '#fbf8f2', sepia: '#f3e9d6', night: '#161411', black: '#000' }[t]; if (c) { document.documentElement.dataset.theme = t; document.documentElement.style.background = c; } } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

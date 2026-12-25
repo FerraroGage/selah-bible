@@ -19,12 +19,12 @@ These are the usual signs that an interface was generated:
 - **Borrowed from printed Bibles.** Small-caps running heads, big chapter numerals, small superscript verse
   numbers in a quiet grey, poetry set as indented lines, and supplied words in italics (Webster). I used thin
   rules to separate things rather than boxes.
-- **One accent colour, one job.** It's a deep oxblood, roughly the colour of a ribbon bookmark, and it only
-  ever means "you are here" or "this is on". Nothing else in the app is red.
-- **Three page colours.** Paper is a warm off-white, then Sepia, and Night is a warm near-black (not pure #000).
-  The highlight colours are muted, ink-like shades so text stays readable on all three.
-- **Behaving like a native app.** On phones there's a bottom tab bar that never hides, with five tabs that each
-  get an icon and a short label (that's Apple's guidance). Wide screens get a sidebar instead. It respects safe
+- **One accent colour, one job.** It starts as a deep oxblood, roughly the colour of a ribbon bookmark, and you can swap it for one of five others. It only
+  ever means "you are here" or "this is on". Nothing else in the app uses it.
+- **Four page colours.** Paper is a warm off-white, then Sepia, and Night is a warm near-black. Black is there for OLED screens.
+  The highlight colours are muted, ink-like shades so text stays readable on all of them.
+- **Behaving like a native app.** On phones there's a bottom tab bar with up to five tabs that each
+  get an icon and a short label (that's Apple's guidance). It only hides while you scroll down a chapter, and you can turn that off. Wide screens get a sidebar instead. It respects safe
   areas, keeps touch targets at 44 pt or more, opens pickers as bottom sheets, turns animation off when the
   device asks for reduced motion, and lets you change the text size.
 - **Not much motion.** Short fades and slides of 150 to 200 ms, and only when something actually moves you

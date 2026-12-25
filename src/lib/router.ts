@@ -8,7 +8,7 @@ export function useRoute() {
   return { parts: p.split('/').filter(Boolean).map(decodeURIComponent), query: new URLSearchParams(q), path };
 }
 export const go = (path: string, replace = false) => {
-  if (replace) history.replaceState(null, '', '#' + path), dispatchEvent(new HashChangeEvent('hashchange'));
+  if (replace) history.replaceState(history.state, '', '#' + path), dispatchEvent(new HashChangeEvent('hashchange'));
   else location.hash = path;
 };
 export const back = (fallback: string) => (history.length > 1 ? history.back() : go(fallback));

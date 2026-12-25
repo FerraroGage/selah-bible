@@ -24,8 +24,10 @@ There's also a native Android app with a home-screen widget, but no signed downl
 - The translations are BSB, WEB, KJV, ASV, NHEB, BBE, YLT, Webster, Douay-Rheims (73 books), Geneva 1599 and Reina-Valera 1909. You can compare any verse across all of them.
 - Stories are tagged by era, people, kind and theme. "Surprise me" opens one at random.
 - Traits lets you pick one, like strength or forgiveness, and shows who in the Bible had it. There are 14 traits and 76 moments, each with the verse where it happens and a link to the whole story.
-- Read-aloud highlights each verse as it goes. You can change the voice, speed and pitch, or set a sleep timer.
+- Reading plans run from three weeks in John to the whole Bible in a year, or you can make one from any book.
+- Read-aloud highlights each verse as it goes and scrolls along. You can change the voice, speed and pitch, or set a sleep timer.
 - Search is the box at the top of the Bible tab. It takes a reference (`jn 3:16`, `1 cor 13`), a book, a story or plain words.
+- You can change the page, accent color, typeface, spacing, tab bar and opening screen in Settings.
 - Bookmarks, highlights and notes stay on your device. Export them from Saved if you want a backup.
 - Every translation has a print-ready PDF in Library, listed with its page count and SHA-256.
 
@@ -42,7 +44,7 @@ npm install
 npm run dev            # http://localhost:5173
 npm run check:content  # verifies every story/trait/daily-verse reference against all texts
 npm run typecheck
-npm run build && npm run preview && node tests/smoke.mjs   # end-to-end smoke test
+npm run build && npm run preview && npm test   # end-to-end tests
 ```
 The web app needs Node 22 or newer. The Capacitor CLI needs **Node 24+**.
 
@@ -78,7 +80,7 @@ pinned verse or continue reading) and its style are set in the app's Settings.
 ```
 src/content/     stories.ts, traits.ts, votd.ts: curated content (edit freely, then npm run check:content)
 src/lib/         bible data loading, references, storage, text-to-speech, widget bridge, router
-src/pages/       Today, Read, Stories, Traits, Search (results inside Read), Saved, Library, Settings
+src/pages/       Today, Read, Stories, Traits, Plans, Search (results inside Read), Saved, Library, Settings
 public/data/     one JSON file per translation (built by scripts/build-data.mjs)
 scripts/         data build, content checker, PDF typesetting (scripts/pdf)
 android/         Capacitor Android project + VerseWidgetProvider / WidgetBridgePlugin

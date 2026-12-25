@@ -94,10 +94,11 @@ await step('a trait shows who showed it, the verse, and opens the story', async 
   await p.waitForSelector('text=David Finds Strength in God');
 });
 await step('listen reads verse by verse and highlights the current verse', async () => {
-  // Headless browsers have no voices; stand in a fake engine that "speaks" each utterance for 120 ms.
+  // Headless browsers have no voices; stand in a fake engine that "speaks" each utterance for 600 ms.
   await p.addInitScript(() => {
     const fake = { speaking: false, getVoices: () => [{ name: 'Test Premium', lang: 'en-US', localService: true, voiceURI: 'test' }],
-      speak(u) { setTimeout(() => u.onend?.(), 120); }, cancel() {}, onvoiceschanged: null };
+      speak(u) { setTimeout(() => u.onend?.(), 600); }, cancel() {}, onvoiceschanged: null };
+    window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } }; // the real one refuses a made-up voice
     Object.defineProperty(window, 'speechSynthesis', { value: fake, configurable: true });
   });
   await p.goto(base + '#/read/PSA/23');
@@ -105,6 +106,10 @@ await step('listen reads verse by verse and highlights the current verse', async
   await p.click('button[aria-label="Listen to this chapter"]');
   await p.waitForSelector('.player', { timeout: 3000 });
   await p.waitForSelector('.v.speaking[data-key="PSA.23.3"]', { timeout: 3000 });
+  await p.click('button[aria-label="Listening options"]');
+  await p.click('.sheet .chip:has-text("1.25×")');
+  await p.click('.sheet button[aria-label="Close"]');
+  await p.waitForSelector('.player:has-text("1.25×")');
   await p.click('button[aria-label="Stop"]');
 });
 await step('pin a verse and see it on Today', async () => {

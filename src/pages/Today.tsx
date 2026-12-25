@@ -8,10 +8,11 @@ import { votdRef } from '../lib/native.ts';
 import { listen } from '../lib/listen.ts';
 import { STORIES } from '../content/stories.ts';
 import { TRAITS } from '../content/traits.ts';
-import { go } from '../lib/router.ts';
+import { planOf, progress } from '../lib/plans.ts';
+import { DayChapters } from './Plans.tsx';
 
 const WIDGET_NAMES: Record<WidgetId, string> = {
-  votd: 'Verse of the day', continue: 'Continue reading', traits: 'When someone showed…', story: 'A story to read',
+  votd: 'Verse of the day', plan: 'Reading plan', continue: 'Continue reading', traits: 'When someone showed…', story: 'A story to read',
   pinned: 'Pinned verse', saved: 'Recently saved', streak: 'Reading rhythm',
 };
 
@@ -24,17 +25,18 @@ function usePassage(ref: string | null, tr: string) {
 export function Today() {
   const widgets = useStore((s) => s.widgets);
   const [editing, setEditing] = useState(false);
+  const name = useStore((s) => s.name);
   const now = new Date();
   const date = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
   const hour = now.getHours();
-  const greeting = hour < 5 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const greeting = hour < 5 ? 'Still up' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 
   return (
     <div className="page">
       <header className="today-date" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
           <div className="eyebrow">{date}</div>
-          <h1 className="h1">{greeting}</h1>
+          <h1 className="h1">{greeting}{name && `, ${name}`}</h1>
         </div>
         <button className="btn quiet" onClick={() => setEditing(true)} style={{ marginTop: 4 }}>Edit</button>
       </header>
@@ -48,6 +50,7 @@ function Widget({ id }: { id: WidgetId }) {
   switch (id) {
     case 'votd': return <VerseOfDay />;
     case 'continue': return <Continue />;
+    case 'plan': return <PlanTile />;
     case 'traits': return <Traits />;
     case 'story': return <StoryTile />;
     case 'pinned': return <Pinned />;
@@ -100,6 +103,25 @@ function Continue() {
   );
 }
 
+function PlanTile() {
+  const mine = useStore((s) => s.plans);
+  const active = Object.keys(mine).map(planOf).filter((p) => p !== null).filter((p) => !progress(p, mine[p.id].done).finished);
+  return (
+    <section className="tile">
+      <div className="tile-head"><span className="eyebrow">Reading plan</span><a className="link" href="#/plans">{active.length ? 'All plans' : 'Browse'}</a></div>
+      {active.length === 0 ? <p className="muted" style={{ margin: 0 }}>Pick a plan and today’s chapters will be waiting here.</p> : active.map((p) => {
+        const g = progress(p, mine[p.id].done);
+        return (
+          <div key={p.id} style={{ marginBottom: 10 }}>
+            <a href={`#/plans/${encodeURIComponent(p.id)}`} style={{ textDecoration: 'none' }}><div className="big">{p.title}</div><div className="faint small">Day {g.day + 1} of {p.days.length}</div></a>
+            <DayChapters chapters={p.days[g.day]} done={g.set} />
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
 function Traits() {
   return (
     <section className="tile">
@@ -137,7 +159,7 @@ function Pinned() {
   return (
     <section className="tile">
       <div className="tile-head"><span className="eyebrow">Pinned</span>
-        <button className="icon-btn" aria-label="Unpin" onClick={() => setState({ pinned: null })}><Icon name="close" size={18} /></button></div>
+        <button className="icon-btn" aria-label="Unpin" onClick={() => { setState({ pinned: null }); toast('Unpinned', { label: 'Undo', run: () => setState({ pinned }) }); }}><Icon name="close" size={18} /></button></div>
       <p className="quote">{p?.verses.map((v) => plain(v.text)).join(' ')}</p>
       <span className="faint small">{prettyRef(pinned)} · {p?.tr ?? tr}</span>
       <p className="faint small" style={{ marginTop: 8 }}>Tap any verse while reading and choose Pin to change this.</p>
@@ -205,7 +227,7 @@ function EditWidgets({ onClose }: { onClose: () => void }) {
         ))}
       </ul>
       <p className="faint small">Home-screen widgets for your phone are set up in Settings.</p>
-      <button className="btn primary" style={{ width: '100%', marginTop: 8 }} onClick={() => { onClose(); go('/today'); }}>Done</button>
+      <button className="btn primary" style={{ width: '100%', marginTop: 8 }} onClick={onClose}>Done</button>
     </Sheet>
   );
 }

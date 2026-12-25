@@ -53,7 +53,6 @@ function MomentBlock({ m, tr }: { m: Moment; tr: string }) {
 export function TraitPage({ id }: { id: string }) {
   const t = TRAITS.find((x) => x.id === id);
   const tr = useStore((s) => s.translation);
-  useEffect(() => { window.scrollTo(0, 0); }, [id]);
   if (!t) return <div className="page"><TopBar backTo="/traits" /><div className="empty"><div className="serif">Not found</div></div></div>;
   return (
     <div className="page">

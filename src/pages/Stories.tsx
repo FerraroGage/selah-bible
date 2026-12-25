@@ -4,7 +4,7 @@ import { Scripture } from '../components/Scripture.tsx';
 import { Seg, Spinner, TopBar, toast } from '../components/ui.tsx';
 import { ERAS, STORIES, type Story, type Theme } from '../content/stories.ts';
 import { getPassage, prettyRef, trInfo, type Passage } from '../lib/bible.ts';
-import { setState, useStore, type State } from '../lib/store.ts';
+import { buzz, setState, useStore, type State } from '../lib/store.ts';
 import { go, useRoute } from '../lib/router.ts';
 import { listen } from '../lib/listen.ts';
 import { usePlayer } from '../lib/tts.ts';
@@ -132,7 +132,7 @@ export function StoryPage({ id }: { id: string }) {
   const saved = useStore((s) => s.savedStories.includes(id));
   const [p, setP] = useState<Passage | null>(null);
   const player = usePlayer();
-  useEffect(() => { setP(null); if (st) getPassage(st.ref, tr).then(setP); window.scrollTo(0, 0); }, [st, tr]);
+  useEffect(() => { setP(null); if (st) getPassage(st.ref, tr).then(setP); }, [st, tr]);
   if (!st) return <div className="page"><TopBar backTo="/stories" /><div className="empty"><div className="serif">Story not found</div></div></div>;
 
   const list = order === 'parables' || order === 'miracles' ? orderedStories(order) : STORIES;
@@ -148,6 +148,7 @@ export function StoryPage({ id }: { id: string }) {
           <button className="icon-btn" aria-label="Random story" onClick={randomStory}><Icon name="shuffle" /></button>
           <button className={'icon-btn' + (saved ? ' on' : '')} aria-label={saved ? 'Remove from saved' : 'Save story'} onClick={() => {
             setState((s) => ({ savedStories: saved ? s.savedStories.filter((x) => x !== id) : [...s.savedStories, id] }));
+            buzz();
             toast(saved ? 'Removed from Saved' : 'Story saved');
           }}><Icon name={saved ? 'savedFill' : 'saved'} /></button>
         </>

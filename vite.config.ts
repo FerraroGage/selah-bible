@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -6,7 +7,10 @@ import { VitePWA } from 'vite-plugin-pwa';
 // (those are large; the app downloads them from the website instead, see VITE_PDF_BASE).
 const native = process.env.NATIVE === '1';
 
+const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+
 export default defineConfig({
+  define: { __VERSION__: JSON.stringify(version) },
   base: './',
   plugins: [
     react(),
@@ -20,7 +24,7 @@ export default defineConfig({
         theme_color: '#fbf8f2',
         background_color: '#fbf8f2',
         display: 'standalone',
-        start_url: './#/today',
+        start_url: './',
         scope: './',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
@@ -30,7 +34,7 @@ export default defineConfig({
         shortcuts: [
           { name: 'Verse of the day', url: './#/today' },
           { name: 'Continue reading', url: './#/read' },
-          { name: 'Traits', url: './#/traits' },
+          { name: 'Reading plans', url: './#/plans' },
         ],
       },
       workbox: {

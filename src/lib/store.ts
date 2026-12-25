@@ -1,8 +1,11 @@
 import { useSyncExternalStore } from 'react';
 
-export type Theme = 'auto' | 'paper' | 'sepia' | 'night';
+export type Theme = 'auto' | 'paper' | 'sepia' | 'night' | 'black';
+export type Accent = 'oxblood' | 'forest' | 'navy' | 'plum' | 'ochre' | 'ink';
+export type Font = 'literata' | 'garamond' | 'source' | 'atkinson' | 'system';
+export type Section = 'today' | 'read' | 'stories' | 'traits' | 'plans' | 'saved' | 'library' | 'settings';
 export type Highlight = 'gold' | 'sage' | 'sky' | 'rose';
-export type WidgetId = 'votd' | 'continue' | 'traits' | 'story' | 'pinned' | 'saved' | 'streak';
+export type WidgetId = 'votd' | 'plan' | 'continue' | 'traits' | 'story' | 'pinned' | 'saved' | 'streak';
 
 export interface Mark { key: string; at: number; color?: Highlight; saved?: boolean; note?: string }
 export interface State {
@@ -12,7 +15,22 @@ export interface State {
   lineHeight: number;
   verseNumbers: boolean;
   layout: 'paragraph' | 'verse';
-  font: 'literata' | 'source' | 'system';
+  font: Font;
+  accent: Accent;
+  measure: 'narrow' | 'normal' | 'wide';
+  justify: boolean;
+  immersive: boolean;     // hide the bars while scrolling down a chapter
+  keepAwake: boolean;
+  haptics: boolean;
+  followAudio: boolean;   // scroll along with read-aloud
+  name: string;
+  tabs: Section[];        // what sits in the phone tab bar, in order
+  start: 'today' | 'read' | 'stories' | 'plans';
+  colorNames: Partial<Record<Highlight, string>>;
+  recent: string[];       // chapters lately opened, "JHN.3"
+  searches: string[];
+  read: Record<string, string>;                               // chapter -> day it was marked read
+  plans: Record<string, { started: string; done: string[] }>;
   position: { b: string; c: number } | null;
   marks: Record<string, Mark>;      // keyed by "BOOK.c.v"
   savedStories: string[];
@@ -28,9 +46,11 @@ export interface State {
 
 const DEFAULT: State = {
   translation: 'BSB', theme: 'auto', fontSize: 19, lineHeight: 1.65, verseNumbers: true, layout: 'paragraph', font: 'literata',
+  accent: 'oxblood', measure: 'normal', justify: false, immersive: true, keepAwake: false, haptics: true, followAudio: true,
+  name: '', tabs: ['today', 'read', 'stories', 'traits', 'saved'], start: 'today', colorNames: {}, recent: [], searches: [], read: {}, plans: {},
   position: null, marks: {}, savedStories: [], pinned: 'PSA 46:1',
   widgets: [
-    { id: 'votd', on: true }, { id: 'continue', on: true }, { id: 'traits', on: true }, { id: 'story', on: true },
+    { id: 'votd', on: true }, { id: 'continue', on: true }, { id: 'plan', on: true }, { id: 'traits', on: true }, { id: 'story', on: true },
     { id: 'pinned', on: true }, { id: 'saved', on: true }, { id: 'streak', on: false },
   ],
   nativeWidget: { content: 'votd', style: 'paper' },
@@ -45,7 +65,7 @@ function load(): State {
     // the Comfort widget became Traits; keep its place and on/off choice
     s.widgets = s.widgets.map((w) => ((w.id as string) === 'feelings' ? { ...w, id: 'traits' } : w));
     // keep widgets list complete if new widgets were added in an update
-    for (const w of DEFAULT.widgets) if (!s.widgets.some((x) => x.id === w.id)) s.widgets.push(w);
+    for (const w of DEFAULT.widgets) if (!s.widgets.some((x) => x.id === w.id)) s.widgets.splice(DEFAULT.widgets.indexOf(w), 0, w);
     return s;
   } catch { return { ...DEFAULT }; }
 }
@@ -59,11 +79,18 @@ export function setState(patch: Partial<State> | ((s: State) => Partial<State>))
   state = { ...state, ...p };
   subs.forEach((f) => f());
   clearTimeout(saveTimer);
-  saveTimer = window.setTimeout(() => {
-    localStorage.setItem(KEY, JSON.stringify(state));
-    onSaved.forEach((f) => f(state));
-  }, 150);
+  saveTimer = window.setTimeout(save, 150);
 }
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = undefined;
+  localStorage.setItem(KEY, JSON.stringify(state));
+  onSaved.forEach((f) => f(state));
+}
+// don't lose the last tap if the app is closed right after it
+const flush = () => { if (saveTimer !== undefined) save(); };
+addEventListener('pagehide', flush);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 export const onSaved = new Set<(s: State) => void>();
 export function useStore<T>(sel: (s: State) => T): T {
   return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => sel(state));
@@ -79,20 +106,37 @@ export function updateMark(key: string, fn: (m: Mark) => Mark | null) {
   });
 }
 
+/** Look, reading and layout choices. Included in backups, and what "Reset settings" puts back. */
+const PREFS = ['translation', 'theme', 'accent', 'fontSize', 'lineHeight', 'verseNumbers', 'layout', 'font', 'measure', 'justify', 'immersive',
+  'keepAwake', 'haptics', 'followAudio', 'tabs', 'start', 'widgets', 'nativeWidget', 'rate', 'pitch'] as const;
+const pick = (s: State, keys: readonly (keyof State)[]) => Object.fromEntries(keys.map((k) => [k, s[k]])) as Partial<State>;
+export const resetPrefs = () => setState(pick(DEFAULT, PREFS.filter((k) => k !== 'translation')));
+
 export function exportBackup() {
-  const { marks, savedStories, pinned, readDays } = state;
-  return JSON.stringify({ app: 'selah', version: 1, exported: new Date().toISOString(), marks, savedStories, pinned, readDays }, null, 2);
+  const { marks, savedStories, pinned, readDays, read, plans, name, colorNames, position } = state;
+  return JSON.stringify({ app: 'selah', version: 2, exported: new Date().toISOString(), marks, savedStories, pinned, readDays, read, plans, name, colorNames, position,
+    prefs: pick(state, PREFS) }, null, 2);
 }
 export function importBackup(json: string) {
   const d = JSON.parse(json);
   if (d.app !== 'selah') throw new Error('This file is not a Selah backup.');
+  const prefs = Object.fromEntries(PREFS.filter((k) => d.prefs?.[k] !== undefined).map((k) => [k, d.prefs[k]]));
   setState((s) => ({
+    ...prefs,
     marks: { ...s.marks, ...d.marks },
     savedStories: [...new Set([...s.savedStories, ...(d.savedStories ?? [])])],
     pinned: d.pinned ?? s.pinned,
     readDays: [...new Set([...s.readDays, ...(d.readDays ?? [])])].sort(),
+    read: { ...s.read, ...d.read },
+    plans: { ...s.plans, ...d.plans },
+    name: d.name || s.name,
+    colorNames: { ...s.colorNames, ...d.colorNames },
+    position: d.position ?? s.position,
   }));
 }
+
+/** A small tap you can feel, on phones that support it. */
+export const buzz = () => { if (state.haptics) navigator.vibrate?.(8); };
 
 export function streak(days: string[], today: string): number {
   const set = new Set(days);

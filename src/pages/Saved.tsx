@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../components/Icon.tsx';
-import { Seg, toast } from '../components/ui.tsx';
+import { Seg, Sheet, toast } from '../components/ui.tsx';
 import { NoteSheet } from '../components/VerseActions.tsx';
-import { bookName, loadTranslation, plain, type TranslationData } from '../lib/bible.ts';
-import { exportBackup, importBackup, updateMark, useStore, type Highlight, type Mark } from '../lib/store.ts';
+import { INDEX, bookName, loadTranslation, plain, type TranslationData } from '../lib/bible.ts';
+import { exportBackup, getState, importBackup, setState, updateMark, useStore, type Highlight, type Mark } from '../lib/store.ts';
 import { STORIES } from '../content/stories.ts';
 
 type Tab = 'saved' | 'highlights' | 'notes' | 'stories';
@@ -20,11 +20,22 @@ export function Saved() {
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => { loadTranslation(tr).then(setData); }, [tr]);
 
-  const all = Object.values(marks).sort((a, b) => b.at - a.at);
+  const names = useStore((s) => s.colorNames);
+  const [byBook, setByBook] = useState(false);
+  const [find, setFind] = useState('');
+  const [naming, setNaming] = useState(false);
+  const order = (k: string) => { const [b, c, v] = k.split('.'); return (INDEX?.books.findIndex((x) => x.id === b) ?? 0) * 1e6 + +c * 1e3 + +v; };
+  const text = (key: string) => { const [b, c, v] = key.split('.'); return data?.[b]?.c[+c - 1]?.[+v - 1] ?? ''; };
+  const everything = Object.values(marks).sort((a, b) => (byBook ? order(a.key) - order(b.key) : b.at - a.at));
+  const needle = find.trim().toLowerCase();
+  const all = everything.filter((m) => !needle || `${bookName(m.key.split('.')[0])} ${m.key.split('.').slice(1).join(':')} ${m.note ?? ''} ${plain(text(m.key))}`.toLowerCase().includes(needle));
+  const remove = (m: Mark) => {
+    updateMark(m.key, (x) => (tab === 'saved' ? { ...x, saved: false } : tab === 'notes' ? { ...x, note: undefined } : { ...x, color: undefined }));
+    toast(tab === 'notes' ? 'Note removed' : 'Removed', { label: 'Undo', run: () => setState({ marks: { ...getState().marks, [m.key]: m } }) });
+  };
   const list = tab === 'saved' ? all.filter((m) => m.saved)
     : tab === 'highlights' ? all.filter((m) => m.color && (!color || m.color === color))
     : tab === 'notes' ? all.filter((m) => m.note) : [];
-  const text = (key: string) => { const [b, c, v] = key.split('.'); return data?.[b]?.c[+c - 1]?.[+v - 1] ?? ''; };
 
   const doExport = () => {
     const blob = new Blob([exportBackup()], { type: 'application/json' });
@@ -46,17 +57,24 @@ export function Saved() {
           ['saved', `Verses ${counts.saved || ''}`], ['highlights', `Highlights ${counts.highlights || ''}`],
           ['notes', `Notes ${counts.notes || ''}`], ['stories', `Stories ${counts.stories || ''}`]]} />
       </div>
+      {tab !== 'stories' && everything.length > 5 && (
+        <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+          <input className="field" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find in saved" aria-label="Find in saved" style={{ fontSize: 16, flex: 1, minWidth: 0 }} />
+          <Seg label="Order" value={byBook ? 'book' : 'new'} onChange={(v) => setByBook(v === 'book')} options={[['new', 'Newest'], ['book', 'Bible order']]} />
+        </div>
+      )}
       {tab === 'highlights' && (
-        <div className="swatches" style={{ display: 'flex', gap: 12, padding: '14px 0 0' }} role="group" aria-label="Filter by colour">
+        <div className="swatches" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, padding: '14px 0 0' }} role="group" aria-label="Filter by color">
           <button className="chip" aria-pressed={!color} onClick={() => setColor(null)}>All</button>
-          {COLORS.map((c) => <button key={c} className="swatch" aria-label={`Only ${c}`} aria-pressed={color === c} style={{ background: `var(--hl-${c})` }} onClick={() => setColor(color === c ? null : c)} />)}
+          {COLORS.map((c) => <button key={c} className="swatch" title={names[c]} aria-label={`Only ${names[c] ?? c}`} aria-pressed={color === c} style={{ background: `var(--hl-${c})` }} onClick={() => setColor(color === c ? null : c)} />)}
+          <button className="chip quiet" onClick={() => setNaming(true)}>Name colors</button>
         </div>
       )}
 
       {tab !== 'stories' && (
         list.length === 0 ? (
           <div className="empty">
-            <div className="serif">{tab === 'saved' ? 'No saved verses yet' : tab === 'notes' ? 'No notes yet' : 'No highlights yet'}</div>
+            <div className="serif">{needle ? 'Nothing matches' : tab === 'saved' ? 'No saved verses yet' : tab === 'notes' ? 'No notes yet' : 'No highlights yet'}</div>
             <p>While reading, tap a verse to save it, highlight it or write a note.</p>
           </div>
         ) : (
@@ -72,7 +90,7 @@ export function Saved() {
                   </a>
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
                     <button className="icon-btn" aria-label="Edit note" onClick={() => setEditing(m)}><Icon name="note" size={19} /></button>
-                    <button className="icon-btn" aria-label="Remove" onClick={() => updateMark(m.key, (x) => (tab === 'saved' ? { ...x, saved: false } : tab === 'notes' ? { ...x, note: undefined } : { ...x, color: undefined }))}><Icon name="close" size={18} /></button>
+                    <button className="icon-btn" aria-label="Remove" onClick={() => remove(m)}><Icon name="close" size={18} /></button>
                   </div>
                 </li>
               );
@@ -93,13 +111,25 @@ export function Saved() {
 
       <section className="section">
         <div className="section-head"><span className="eyebrow">Backup</span></div>
-        <p className="muted small">Your saved verses, highlights and notes are stored on this device only. Export a backup file to keep them safe or move them to another device.</p>
+        <p className="muted small">Your saved verses, notes, plans and settings are stored on this device only. Export a backup file to keep them safe or move them to another device.</p>
         <div className="btns">
           <button className="btn" onClick={doExport}><Icon name="download" size={18} />Export backup</button>
           <button className="btn" onClick={() => file.current?.click()}>Restore from file</button>
           <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && doImport(e.target.files[0])} />
         </div>
       </section>
+      {naming && (
+        <Sheet title="What your colors mean" onClose={() => setNaming(false)}>
+          <p className="muted small" style={{ marginTop: 0 }}>For example gold for promises and blue for prayers. The name shows when you highlight a verse.</p>
+          {COLORS.map((c) => (
+            <div key={c} className="setting">
+              <span className="swatch" style={{ background: `var(--hl-${c})` }} />
+              <input className="field" style={{ fontSize: 16 }} maxLength={24} value={names[c] ?? ''} placeholder={c[0].toUpperCase() + c.slice(1)} aria-label={`Name for ${c}`}
+                onChange={(e) => setState((s) => ({ colorNames: { ...s.colorNames, [c]: e.target.value || undefined } }))} />
+            </div>
+          ))}
+        </Sheet>
+      )}
       {editing && <NoteSheet keyId={editing.key} label={`${bookName(editing.key.split('.')[0])} ${editing.key.split('.').slice(1).join(':')}`} onClose={() => setEditing(null)} />}
     </div>
   );

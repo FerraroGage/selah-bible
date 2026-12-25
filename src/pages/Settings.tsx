@@ -1,19 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { TextSettings } from '../components/TextSettings.tsx';
+import { AccentPicker, TextSettings, Toggle } from '../components/TextSettings.tsx';
 import { Seg, toast } from '../components/ui.tsx';
 import { InstallHelp } from '../components/InstallHelp.tsx';
+import { SECTIONS } from '../lib/sections.ts';
 import { Icon } from '../components/Icon.tsx';
-import { setState, useStore } from '../lib/store.ts';
+import { buzz, resetPrefs, setState, useStore, type Section } from '../lib/store.ts';
 import { listVoices, ttsAvailable, configure, play, type Voice } from '../lib/tts.ts';
 
 export function Settings() {
   const s = useStore((s) => s);
   const [voices, setVoices] = useState<Voice[]>([]);
   useEffect(() => { listVoices('en').then(setVoices).catch(() => setVoices([])); }, []);
-  // choose the best-sounding voice automatically the first time
-  useEffect(() => { if (!s.voice && voices[0]) setState({ voice: voices[0].id }); }, [voices, s.voice]);
-
   const preview = () => {
     configure({ voice: s.voice, rate: s.rate, pitch: s.pitch, lang: 'en-US' });
     play([{ key: 'preview', label: 'Preview', text: 'The LORD is my shepherd; I shall not want. He makes me lie down in green pastures.' }], 'Voice preview');
@@ -26,8 +24,32 @@ export function Settings() {
       <header style={{ paddingTop: 28 }}><h1 className="h1">Settings</h1></header>
 
       <section className="section">
-        <div className="section-head"><h2 className="h2">Reading</h2></div>
+        <div className="section-head"><h2 className="h2">Look</h2></div>
+        <div className="sample-host"><div className={`scripture${s.font === 'literata' ? '' : ` f-${s.font}`}${s.justify ? ' justify' : ''}`} aria-hidden="true">
+          <p>{s.verseNumbers && <sup className="vn">1</sup>}The LORD is my shepherd; I shall not want. {s.verseNumbers && <sup className="vn">2</sup>}He makes me lie down in green pastures; He leads me beside quiet waters.</p>
+        </div></div>
+        <AccentPicker />
         <TextSettings />
+      </section>
+
+      <section className="section">
+        <div className="section-head"><h2 className="h2">While reading</h2></div>
+        <Toggle id="im" label="Full screen while scrolling" hint="The bars slide away as you read and come back when you scroll up." checked={s.immersive} onChange={(immersive) => setState({ immersive })} />
+        {'wakeLock' in navigator && <Toggle id="ka" label="Keep the screen on" checked={s.keepAwake} onChange={(keepAwake) => setState({ keepAwake })} />}
+        {'vibrate' in navigator && <Toggle id="ha" label="Vibrate on tap" checked={s.haptics} onChange={(haptics) => setState({ haptics })} />}
+      </section>
+
+      <section className="section">
+        <div className="section-head"><h2 className="h2">Your app</h2></div>
+        <div className="setting">
+          <label htmlFor="nm">Your name<span className="hint">Used in the greeting. It stays on this device.</span></label>
+          <input id="nm" className="field" style={{ width: 150, fontSize: 16 }} maxLength={24} autoComplete="off" value={s.name} onChange={(e) => setState({ name: e.target.value })} />
+        </div>
+        <div className="setting stack">
+          <span>Open the app on</span>
+          <Seg label="Open the app on" value={s.start} onChange={(start) => setState({ start })} options={[['today', 'Today'], ['read', 'Bible'], ['stories', 'Stories'], ['plans', 'Plans']]} />
+        </div>
+        <TabPicker />
       </section>
 
       <section className="section">
@@ -82,14 +104,47 @@ export function Settings() {
 
       <section className="section">
         <div className="section-head"><h2 className="h2">About</h2></div>
-        <p className="muted small">Selah · a quiet place to read. All Scripture texts are public domain. Your data never leaves this device.</p>
+        <p className="muted small">Selah {__VERSION__} · a quiet place to read. All Scripture texts are public domain. Your data never leaves this device. Backups are in Saved.</p>
         <button className="btn" onClick={() => {
-          if (confirm('Reset reading settings to their defaults? Your saved verses and notes are kept.')) {
-            setState({ fontSize: 19, lineHeight: 1.65, font: 'literata', layout: 'paragraph', verseNumbers: true, theme: 'auto', rate: 0.95, pitch: 1 });
+          if (confirm('Put every setting back to how it started? Your saved verses, notes and plans are kept.')) {
+            resetPrefs();
             toast('Settings reset');
           }
-        }}>Reset reading settings</button>
+        }}>Reset settings</button>
       </section>
+    </div>
+  );
+}
+
+/** Phones only: choose up to five tabs. Today always stays, because it links to everything that isn't in the bar. */
+function TabPicker() {
+  const tabs = useStore((s) => s.tabs);
+  const list = [...tabs, ...SECTIONS.map((x) => x.id).filter((id) => !tabs.includes(id))];
+  const move = (i: number, d: number) => { const t = tabs.slice(); [t[i], t[i + d]] = [t[i + d], t[i]]; setState({ tabs: t }); };
+  const flip = (id: Section) => {
+    if (tabs.includes(id)) return tabs.length > 3 ? setState({ tabs: tabs.filter((x) => x !== id) }) : toast('Keep at least three tabs');
+    if (tabs.length >= 5) return toast('Five tabs fit. Turn one off first.');
+    setState({ tabs: [...tabs, id] });
+  };
+  return (
+    <div className="tab-picker">
+      <div className="setting" style={{ borderBottom: 0, paddingBottom: 0 }}><span>Tab bar<span className="hint">Pick up to five. The rest stay at the top of Today.</span></span></div>
+      <ul className="rows">
+        {list.map((id) => {
+          const x = SECTIONS.find((y) => y.id === id);
+          if (!x) return null;
+          const i = tabs.indexOf(id), on = i >= 0;
+          return (
+            <li key={id} className="row" style={{ gap: 6 }}>
+              <Icon name={x.icon} size={20} />
+              <span className="grow t" style={{ marginLeft: 8 }}>{x.label}</span>
+              {on && <button className="icon-btn" aria-label={`Move ${x.label} left`} disabled={i === 0} onClick={() => move(i, -1)}><Icon name="up" size={20} /></button>}
+              {on && <button className="icon-btn" aria-label={`Move ${x.label} right`} disabled={i === tabs.length - 1} onClick={() => move(i, 1)}><Icon name="down" size={20} /></button>}
+              <input className="toggle" type="checkbox" role="switch" checked={on} disabled={id === 'today'} aria-label={`${x.label} in the tab bar`} onChange={() => { buzz(); flip(id); }} />
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

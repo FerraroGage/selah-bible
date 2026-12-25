@@ -1,7 +1,24 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-25)
 
+Getting around:
+- Going back puts you where you were in a list, and each tab remembers its place. Tap a tab again for the top.
+- You can swipe between chapters and pull sheets down to close them. The back button closes a sheet first.
+- The bars slide away while you scroll down a chapter.
+
+Make it yours:
+- Six accent colors, a true black page, two more typefaces (EB Garamond and Atkinson Hyperlegible), column width and straight margins.
+- Choose the tabs in the bar and the screen Selah opens on. Add your name for the greeting, and name your highlight colors.
+
+Reading and listening:
+- Seven reading plans, or make one from any book. Chapters can be marked as read.
+- Share a verse as a picture.
+- Read-aloud scrolls along with the voice and picks the best voice the first time you use it. Speed and the sleep timer are in the player.
+- Recent chapters and searches, an option to keep the screen on, undo when you remove something, and search inside Saved.
+- Backups now include plans and settings.
+
+Also new:
 - Traits replaces Comfort. Pick one, like strength or forgiveness, and you see who showed it and the verse where it happens (14 traits, 76 moments).
 - Search now sits at the top of the Bible tab and no longer has its own.
 - Saved got the open spot in the tab bar.
