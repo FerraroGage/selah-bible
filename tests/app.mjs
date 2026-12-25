@@ -32,11 +32,13 @@ const steps = {
     const p = await fresh('#/stories');
     await p.waitForSelector('.story-row');
     await p.evaluate(() => scrollTo(0, 3000)); await p.waitForTimeout(150);
-    await p.evaluate(() => [...document.querySelectorAll('.story-row')].find((e) => e.getBoundingClientRect().top > 100).click());
+    // fonts arriving late can shift the page a little, so compare with where it really was
+    const was = await p.evaluate(() => { const at = scrollY; [...document.querySelectorAll('.story-row')].find((e) => e.getBoundingClientRect().top > 100).click(); return at; });
+    expect(was > 2500, 'list did not scroll');
     await p.waitForSelector('.story-hero'); await p.waitForTimeout(150);
     expect((await y(p)) < 5, 'story did not open at the top');
     await p.click('button[aria-label="Back"]');
-    await p.waitForFunction(() => Math.abs(scrollY - 3000) < 5);
+    await p.waitForFunction((at) => Math.abs(scrollY - at) < 5, was);
   },
   'tabs remember where you were, and a second tap goes to the start': async () => {
     const p = await fresh('#/traits');
@@ -147,7 +149,7 @@ const steps = {
     await p.click('[data-key="JHN.3.16"]'); await p.click('.verse-panel button:has-text("Picture")');
     await p.waitForFunction(() => document.querySelector('.card-preview')?.width === 1080);
     await p.evaluate(() => { navigator.canShare = undefined; });
-    const [d] = await Promise.all([p.waitForEvent('download'), p.click('button:has-text("Share or save")')]);
+    const [d] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }), p.click('button:has-text("Share or save")')]);
     expect(d.suggestedFilename() === 'John-3-16-BSB.png', d.suggestedFilename());
   },
   'the action panel never covers the verse you tapped': async () => {

@@ -172,10 +172,21 @@ export function Read() {
   }, [speakingKey, follow]);
   // the action panel slides up from the bottom, so nudge the page if it would cover the verse just tapped
   useEffect(() => {
-    const panel = document.querySelector('.verse-panel'), el = document.querySelector('.v.sel');
-    if (!panel || !el) return;
-    const over = el.getBoundingClientRect().bottom - (panel as HTMLElement).offsetTop + 16;
-    if (over > 0) window.scrollBy({ top: over, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (!sel.size) return;
+    let live = true;
+    const check = () => {
+      const panel = document.querySelector<HTMLElement>('.verse-panel'), el = document.querySelector('.v.sel');
+      if (!live || !panel || !el) return;
+      const over = el.getBoundingClientRect().bottom - panel.offsetTop + 16;
+      if (over > 0) window.scrollBy({ top: over, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    };
+    check();
+    // on a first visit the typeface can arrive after the tap and move the text, so look again once it settles
+    const again = setTimeout(() => document.fonts.ready.then(() => requestAnimationFrame(check)), 450);
+    const stop = () => { live = false; clearTimeout(again); };
+    addEventListener('touchmove', stop, { passive: true, once: true });
+    addEventListener('wheel', stop, { passive: true, once: true });
+    return () => { stop(); removeEventListener('touchmove', stop); removeEventListener('wheel', stop); };
   }, [sel.size > 0]); // eslint-disable-line react-hooks/exhaustive-deps
   const isPsalm = b === 'PSA';
 
