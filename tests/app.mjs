@@ -107,7 +107,9 @@ const steps = {
       window.androidBridge = {};
       window.Capacitor = {
         PluginHeaders: [{ name: 'TextToSpeech', methods: Object.keys(speech).map((name) => ({ name, rtype: 'promise' })) },
-          { name: 'WidgetBridge', methods: ['update', 'consumeRoute'].map((name) => ({ name, rtype: 'promise' })) }],
+          { name: 'WidgetBridge', methods: ['update', 'consumeRoute'].map((name) => ({ name, rtype: 'promise' })) },
+          { name: 'App', methods: ['addListener', 'removeListener'].map((name) => ({ name, rtype: 'callback' })) }],
+        nativeCallback: async () => 'id',
         nativePromise: (plugin, method, o) => (plugin === 'TextToSpeech' ? speech[method](o) : Promise.resolve({ route: null })),
       };
     });
@@ -299,7 +301,7 @@ const steps = {
 };
 await Promise.all(Object.entries(steps).map(async ([name, fn], i) => {
   await new Promise((r) => setTimeout(r, Math.floor(i / 4) * 3500)); // four at a time keeps timings honest
-  try { await fn(); console.log('✓', name); } catch (e) { failed++; console.log('✗', name, '—', e.message.split('\n')[0]); }
+  try { await fn(); console.log('✓', name); } catch (e) { failed++; console.log('✗', name, '—', e.message.split('\n').slice(0, 4).join(' ')); }
 }));
 console.log(errors.length ? 'page errors:\n' + [...new Set(errors)].join('\n') : 'no page errors');
 await b.close();

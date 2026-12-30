@@ -32,6 +32,30 @@ for (const device of ['Pixel 7', 'iPhone SE']) {
     await p.addInitScript((x) => localStorage.setItem('selah:v1', x), state(s));
     await p.goto(base + hash); await p.waitForSelector('.page'); await p.waitForTimeout(700);
     try { await act?.(p); } catch (e) { bad++; console.log('✗', device, name, e.message.split('\n')[0]); }
+    // words that run out of their box, off the screen, or over each other
+    const wrong = await p.evaluate(() => {
+      const out = [], seen = (e) => e.checkVisibility() && e.getClientRects().length;
+      const say = (e, why) => out.push(`${why}: ${e.className || e.tagName} “${e.textContent.trim().slice(0, 40)}”`);
+      if (document.documentElement.scrollWidth > innerWidth) out.push('the page is wider than the screen');
+      for (const e of document.querySelectorAll('.code, .t, .s, .chip, .btn, .tr-btn, .ref-btn, .hint, .compare-text, .txt, .h1, .h2, .eyebrow, select')) {
+        if (!seen(e)) continue;
+        const r = e.getBoundingClientRect();
+        if (r.left < -1 || r.right > innerWidth + 1) say(e, 'off the screen');
+        else if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') say(e, 'cut off');
+      }
+      for (const row of document.querySelectorAll('.tr-row')) {
+        const a = row.querySelector('.code'), b = row.querySelector('.grow');
+        if (!a || !b || !seen(a)) continue;
+        const range = document.createRange(); range.selectNodeContents(a);
+        if (range.getBoundingClientRect().right + 4 > b.getBoundingClientRect().left) say(a, 'touches the name');
+      }
+      return out;
+    });
+    for (const w of wrong) { bad++; console.log('✗', device, name, w); }
+    if (name.startsWith('psalm-')) {
+      const f = await p.evaluate(() => { const e = document.querySelector('.scripture .v'), l = document.querySelector('.scripture .line') ?? e, c = getComputedStyle(e); return `${c.fontSize}/${c.lineHeight} ${c.direction} starts at ${Math.round(c.direction === 'rtl' ? innerWidth - l.getBoundingClientRect().right : l.getBoundingClientRect().left)}px from its edge`; });
+      console.log(' ', device, name, f);
+    }
     await p.screenshot({ path: `${out}/${device.replace(' ', '-')}-${name}.png`, scale: 'css' });
     await p.context().close();
   }
