@@ -5,7 +5,7 @@
   "file": "selah-kjv.pdf",
   "bytes": 9213619,
   "pages": 658,
-  "sha256": "89154039c81afa35ae818c0175bb4c5d2a42fb0f6f7cf41df9bf08e80bc735d6",
+  "sha256": "d012e7dee9e0f2ed34171c23b89715f0f7a962c369c99084d29a739483f9aa7f",
   "verses": 31102,
   "verified": true
  },
@@ -15,7 +15,7 @@
   "file": "selah-web.pdf",
   "bytes": 9042071,
   "pages": 670,
-  "sha256": "db66c1883be54907b1bd8abb5827684bc2770fffaa6ef43ffad9655c3a34d4f2",
+  "sha256": "f76dd8b5d59742e91809002f6545362f2ec64f67f63711c152f334fb2111edaa",
   "verses": 31103,
   "verified": true
  },
@@ -25,7 +25,7 @@
   "file": "selah-asv.pdf",
   "bytes": 9252243,
   "pages": 656,
-  "sha256": "acf54bd7b1c47b3eb54409ca61c2973be0770cd72a040b910ccbeacc65651d22",
+  "sha256": "846c894ebe93a5354a48293be209d74aa079c782e07c1370051f433f47a55306",
   "verses": 31102,
   "verified": true
  },
@@ -35,7 +35,7 @@
   "file": "selah-bsb.pdf",
   "bytes": 8894141,
   "pages": 623,
-  "sha256": "bdac9be620fd5737e6566b4371e56ddd2fd15ee857ddb72defcec81c8d3d230b",
+  "sha256": "3182f72f17bf0f9943de810831626d19497e3b6f5eec7858172d42dd4efa7831",
   "verses": 31102,
   "verified": true
  },
@@ -45,7 +45,7 @@
   "file": "selah-drc.pdf",
   "bytes": 10813329,
   "pages": 669,
-  "sha256": "8745834a611dc541378d71db0dd4784302b78e77f544ae1d75c07f699a0dad18",
+  "sha256": "eac12b63a87101afbf6e87f51932cf339c32b51e7d20b2141eb6b6f30851196b",
   "verses": 35817,
   "verified": true
  },
@@ -55,7 +55,7 @@
   "file": "selah-bbe.pdf",
   "bytes": 9278476,
   "pages": 658,
-  "sha256": "c60fd17169c99978d367324a73f6b0aae76e24d444d5c8beef7796372c0ff7cf",
+  "sha256": "e368555cd3d6a59dac007589ded98529896dd3cddf2251a26dbbdb5df4c77c68",
   "verses": 31102,
   "verified": true
  },
@@ -65,7 +65,7 @@
   "file": "selah-gnv.pdf",
   "bytes": 9250784,
   "pages": 669,
-  "sha256": "325f0f54b02fc92c4795fdbc2932f2e71baaba0224b200a50bbd5d6904566ac9",
+  "sha256": "a8f9c9b69063090b461578c254d0e4c7feede53008048b9c0ea48076ea231d71",
   "verses": 31104,
   "verified": true
  },
@@ -75,7 +75,7 @@
   "file": "selah-ylt.pdf",
   "bytes": 9224798,
   "pages": 662,
-  "sha256": "f02ef317679cdc9887e1269b34399767d09df2833f62e43a789a63cf03a546a9",
+  "sha256": "760c2ce710f74094d64c1de89955ec3abfed23e50001593ae24e068fd5384fa0",
   "verses": 31102,
   "verified": true
  },
@@ -85,7 +85,7 @@
   "file": "selah-wbt.pdf",
   "bytes": 12803832,
   "pages": 654,
-  "sha256": "1a47b4ccca7556d398c36ec8309bb3bb58e9d558b66c03510293a2b073bca500",
+  "sha256": "d911e8656b86dd01e0a6b4fb5f8bdb8942fe8afe6576930364179fafb0371b03",
   "verses": 31102,
   "verified": true
  },
@@ -95,7 +95,7 @@
   "file": "selah-nheb.pdf",
   "bytes": 9105803,
   "pages": 644,
-  "sha256": "d3b262ba6bc4b4b4e3b93c8cd76554ffeb4001d8653a9d95ff4b92a340a22e32",
+  "sha256": "e0b12f74f2c551c6c7bc40655689dbf9d575737551cc2ffedbef471eff8eb241",
   "verses": 31104,
   "verified": true
  },
@@ -105,7 +105,7 @@
   "file": "selah-rv1909.pdf",
   "bytes": 8741962,
   "pages": 612,
-  "sha256": "bc4b3c1d00534c1dd7cf53143e5705e42cee0f80fbd9f94f976b734e9e380aeb",
+  "sha256": "eb7327f7f9724a88aa3be1094c7f705193ff65a32401845c9a3c9d65db59bbe3",
   "verses": 31102,
   "verified": true
  }
