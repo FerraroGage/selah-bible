@@ -41,8 +41,9 @@ const pair = (id, [x, y, a], open, sc) => at(id, x, y, a - open, sc) + at(id, x,
 
 // Sprigs lie on their side: they start at the right edge (150,62) and reach left. The other side of a chapter number is the mirror image.
 const SPRIGS = {
-  anemone: () => put(grown(61, 62, -14, { head: u('an1'), squash: 0.92, sc: 0.62, leafy: [u('fern1')] }), 118, 74, -46) + put(grown(62, 62, 6, { head: u('side1'), sc: 0.5, leafy: [u('fern2')] }), 126, 76, -92)
-    + put(grown(63, 48, 0, { head: u('bud'), sc: 0.62 }), 122, 70, -12) + at('fern1', 124, 72, -64, 1.05) + at('fern2', 124, 70, 24, 0.7) + at('fern2', 122, 72, -108, 0.75),
+  anemone: () => at('fern2', 146, 66, -96, 1.15) + at('fern1', 118, 66, -62, 0.95) + at('fern1', 120, 66, -118, 0.85) + at('fern2', 70, 62, -70, 0.8)
+    + tapered(stem(148, 66, 20, 46, -0.1), 2.2, 1.4, 'stem') + put(grown(62, 30, 2, { head: u('bud'), sc: 0.66 }), 112, 64, -8)
+    + at('fern2', 44, 54, -128, 0.62) + put(u('side1'), 22, 48, -58, 0.52) + at('an1', 72, 52, 0, 0.72) + at('an2', 128, 64, 0, 0.36),
   pomegranate: () => twig(150, 58, 26, 40, -0.12, 3.4, 'bark', (i, p) => i > 1 && i % 2 === 0 ? pair(i % 4 ? 'leaf1' : 'leaf2', p, 48, 0.8) : i === 13 ? pair('leaf2', p, 20, 0.8) : '')
     + at('pom', 74, 30, 172, 0.86) + at('pomflower', 34, 44, -70, 1.05) + at('pomflower', 118, 44, 10, 0.72) + at('leaf1', 82, 34, -40, 0.8),
   almond: () => twig(150, 66, 16, 34, 0.1, 3.8, 'bark', (i, p) => i === 13 ? ['', at('albud', p[0], p[1], p[2], 1)] : i === 4 || i === 9 ? at('leaf2', p[0], p[1], p[2] + 46, 0.62) + at('leaf2', p[0], p[1], p[2] + 18, 0.5) : '')
@@ -58,13 +59,14 @@ const SPRIGS = {
 /** A small flower lying between two leaves, for the end of a chapter. */
 const tailpiece = () => ({ w: 180, h: 54, s: [1, -1].map((f) => put(at('fern1', 0, 0, 82, 0.95) + at('fern2', 0, 0, 104, 0.7) + at('fern2', 0, 0, 58, 0.7) + tapered(stem(10, 2, 70, -4, 0.14), 1.6, 1, 'stem') + at('bud', 70, -4, 78, 0.5), 90, 27, 0, 1, f)).join('') + at('an2', 90, 27, 0, 0.52) });
 
-/** A long vine of leaves and small flowers that runs under a page's title. It is cut at both ends to fit the screen. */
+/** A long vine of leaves and small flowers that runs under a page's title. It is cut at both ends to fit the screen,
+ * and the flowers are spaced from the middle so that neither a phone nor a desktop cuts one in half. */
 function garland() {
   const W = 720, H = 48, r = rng(77), y = (x) => H / 2 + Math.sin(x / 38) * 6;
   let back = '', front = '';
   const vine = []; for (let x = -10; x <= W + 10; x += 10) vine.push([x, y(x)]);
   for (let x = 6, i = 0; x < W; x += 15, i++) back += at(['leaf2', 'olea', 'leaf1'][i % 3], x, y(x), 90 + (i % 2 ? 1 : -1) * r.in(38, 58), r.in(0.55, 0.72));
-  for (let x = 30, i = 0; x < W; x += 60, i++) front += [at('an1', x, y(x), 0, 0.36), at('bud', x, y(x), i % 4 === 1 ? 24 : 156, 0.52), at('an2', x, y(x), 0, 0.31), at('albud', x, y(x), 20, 0.9) + at('al1', x + 13, y(x + 13), 0, 0.5)][i % 4];
+  for (let x = 0, i = 2; x <= W; x += 60, i++) front += [at('an1', x, y(x), 0, 0.36), at('bud', x, y(x), i % 4 === 1 ? 24 : 156, 0.52), at('an2', x, y(x), 0, 0.31), at('albud', x, y(x), 20, 0.9) + at('al1', x + 13, y(x + 13), 0, 0.5)][i % 4];
   return { w: W, h: H, s: back + line(through(vine), 'stem', 1.5) + front };
 }
 
