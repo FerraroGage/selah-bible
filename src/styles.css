@@ -263,6 +263,9 @@ article { transition: transform .18s ease-out; touch-action: pan-y pinch-zoom; }
 .scripture:lang(zh-Hant) { font-family: 'Songti TC', 'Noto Serif CJK TC', 'Noto Serif TC', 'Microsoft JhengHei', serif; }
 .scripture:lang(zh), .scripture:lang(hi), .scripture:lang(ar) { font-variant-numeric: normal; }
 .scripture:lang(zh) em, .scripture:lang(hi) em, .scripture:lang(ar) em { font-style: normal; color: var(--ink-2); }
+.compare-row { padding-top: 14px; }
+.compare-row h3 { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: 15px; }
+.compare-row p { margin: 6px 0 4px; }
 .compare-text { margin: 6px 0 4px; font-size: 17px; line-height: 1.55; }
 .compare-text:lang(ar), .hit .txt:lang(ar) { font-size: 20px; line-height: 1.8; }
 

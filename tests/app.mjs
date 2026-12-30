@@ -152,7 +152,7 @@ const steps = {
     await open(); await p.waitForFunction(() => document.querySelectorAll('.compare-text').length === 6);
     await p.click('button:has-text("Choose translations")'); await p.click('.tr-row:has(.code:text-is("YLT"))'); await p.click('.tr-row:has(.code:text-is("SVD"))');
     await p.click('button:has-text("Compare 8")'); await p.waitForSelector('.compare-text[dir="rtl"]');
-    await p.waitForTimeout(300); await p.reload(); await open(); await p.waitForSelector('.passage:has-text("Young’s Literal")');
+    await p.waitForTimeout(300); await p.reload(); await open(); await p.waitForSelector('.compare-row:has-text("Young’s Literal")');
   },
   'a Bible without a New Testament says so and still shows saved verses': async () => {
     const p = await fresh('#/read/JHN/3');

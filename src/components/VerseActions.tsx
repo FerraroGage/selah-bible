@@ -187,7 +187,7 @@ export function CompareSheet({ refStr, tr, onClose }: { refStr: string; tr: stri
       {ids.map((id) => {
         const r = rows[id];
         return (
-          <div key={id} className="passage" style={{ paddingTop: 14 }}>
+          <div key={id} className="compare-row">
             <h3><span>{id}</span><span className="faint small" style={{ fontWeight: 400 }}>{trInfo(id).name}</span></h3>
             {!r ? <p className="faint small">Loading…</p> : r.note ? <p className="why">{r.note}</p>
               : <p className="serif compare-text" {...langAttrs(id)}>{r.text}</p>}

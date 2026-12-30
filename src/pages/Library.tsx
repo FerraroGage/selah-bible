@@ -131,7 +131,7 @@ export function Library() {
       <section className="section">
         <div className="section-head"><span className="eyebrow">Sources</span></div>
         <p className="faint small">
-          Texts come from the scrollmapper Bible Databases, eBible.org, Open Bibles, the Bible API and Bible Corps collections; the project’s README lists which came from where.
+          Texts come from the scrollmapper Bible Databases, eBible.org, Open Bibles, the Bible API and Bible Corps collections; <a className="link" href="https://github.com/FerraroGage/selah-bible/blob/main/docs/TEXTS.md" target="_blank" rel="noreferrer">this list</a> says which came from where.
           Each was checked for completeness (31,102 verses in the standard 66-book canon; Bibles that follow the Latin and a few others number some verses differently) before being included.
           The wording is unchanged. Footnotes and editors’ marks were left out, and where a Bible numbers verses in its own way they were moved to the English numbers, so a reference finds the same verse in each.
           Data built {INDEX!.generated}.
