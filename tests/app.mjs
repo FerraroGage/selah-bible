@@ -89,7 +89,7 @@ const steps = {
     await p.selectOption('#voice', 'English United Kingdom');
     await p.waitForFunction(() => window.said.at(-1)?.voice === 'English United Kingdom');
     await p.waitForTimeout(300); await p.reload();
-    expect((await p.inputValue('#voice')) === 'English United Kingdom', 'voice forgotten');
+    await p.waitForFunction(() => document.querySelector('#voice')?.value === 'English United Kingdom');
     await p.goto(base + '#/read/PSA/23'); await p.click('button[aria-label="Listen to this chapter"]');
     await p.waitForFunction(() => window.said.at(-1)?.voice === 'English United Kingdom');
   },
@@ -100,7 +100,7 @@ const steps = {
       const voices = [['English Australia', 'en-AU', 'en-au-x-aua-local'], ['English United States', 'en-US', 'en-us-x-iob-local']].map(([name, lang, voiceURI]) => ({ name, lang, voiceURI, localService: true, default: false }));
       const speech = {
         getSupportedVoices: async () => ({ voices: ++calls < 3 ? [] : voices }),  // the engine takes a moment to start
-        speak: (o) => { const g = gen; line = line.then(() => g !== gen ? new Promise(() => {}) : (said.push(o), new Promise((r) => setTimeout(r, 200)))); return line; },
+        speak: (o) => { const g = gen; line = line.then(() => g !== gen ? new Promise(() => {}) : (said.push(o), new Promise((r) => setTimeout(r, 700)))); return line; },
         stop: async () => { gen++; line = Promise.resolve(); },
       };
       // what the app's native shell puts in place before the page runs
