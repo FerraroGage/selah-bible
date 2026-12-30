@@ -1,11 +1,11 @@
 [
  {
-  "id": "BSB",
-  "name": "Berean Standard Bible",
-  "file": "selah-bsb.pdf",
-  "bytes": 8894141,
-  "pages": 623,
-  "sha256": "7d380bd296e445cbe8567076f007ad0219c60926acca1c08b906bc847bacf260",
+  "id": "KJV",
+  "name": "King James Version",
+  "file": "selah-kjv.pdf",
+  "bytes": 9213619,
+  "pages": 658,
+  "sha256": "620d4ed9f622aaf0da96d1fb89dbed7338a519684fa15c9c3971b210614a04fc",
   "verses": 31102,
   "verified": true
  },
@@ -15,18 +15,8 @@
   "file": "selah-web.pdf",
   "bytes": 9042071,
   "pages": 670,
-  "sha256": "566a7f7387f842a6ea9207a6cb8a6e56361efa4d0ca3603909ed00b7c91bbf0a",
+  "sha256": "ee78676b8e9b2df28c9092b240a1de23c524b834df3c2ef5019fd3ecc73a93c9",
   "verses": 31103,
-  "verified": true
- },
- {
-  "id": "KJV",
-  "name": "King James Version",
-  "file": "selah-kjv.pdf",
-  "bytes": 9213619,
-  "pages": 658,
-  "sha256": "0ed1051b2ce6f7bcdc803340d971d3deaa3545d8e3e72f5cca21abaa214bb3b8",
-  "verses": 31102,
   "verified": true
  },
  {
@@ -35,47 +25,17 @@
   "file": "selah-asv.pdf",
   "bytes": 9252243,
   "pages": 656,
-  "sha256": "d501a557bde5ec598e4b1bc89a688b1dd22299ea270dd4a07d1b3a126929218b",
+  "sha256": "5c6ac6a625e47298c19defb848147613ea40fb551a4190c9c65e721c9f4fbeaa",
   "verses": 31102,
   "verified": true
  },
  {
-  "id": "NHEB",
-  "name": "New Heart English Bible",
-  "file": "selah-nheb.pdf",
-  "bytes": 9105803,
-  "pages": 644,
-  "sha256": "a91409d299b3fa054048461bd9803bd05ca60ffbfcca4882a672d4e19e92597f",
-  "verses": 31104,
-  "verified": true
- },
- {
-  "id": "BBE",
-  "name": "Bible in Basic English",
-  "file": "selah-bbe.pdf",
-  "bytes": 9278476,
-  "pages": 658,
-  "sha256": "f8a9735c0cc345ae1899cb9870e7c842113a697d1271c0250267e49f3dc4418e",
-  "verses": 31102,
-  "verified": true
- },
- {
-  "id": "YLT",
-  "name": "Young\u2019s Literal Translation",
-  "file": "selah-ylt.pdf",
-  "bytes": 9224798,
-  "pages": 662,
-  "sha256": "3b979c2e55b7919047609a69bba792d78bd39daaf73251ef9651b212fda23653",
-  "verses": 31102,
-  "verified": true
- },
- {
-  "id": "WBT",
-  "name": "Webster Bible",
-  "file": "selah-wbt.pdf",
-  "bytes": 12803832,
-  "pages": 654,
-  "sha256": "74018eb46378b73e6123c8c18bb69cedbc638bc795b5598258c5c22b22019156",
+  "id": "BSB",
+  "name": "Berean Standard Bible",
+  "file": "selah-bsb.pdf",
+  "bytes": 8894141,
+  "pages": 623,
+  "sha256": "75dfb706c2914ca2cb8ad5652a55d8998324b7ebc06b8f53f4c332331cb8d7dd",
   "verses": 31102,
   "verified": true
  },
@@ -85,8 +45,18 @@
   "file": "selah-drc.pdf",
   "bytes": 10813329,
   "pages": 669,
-  "sha256": "41610c602c28d61b411db2bbd0b1ec1bd0e764d79b51959976c6e77425bf7851",
+  "sha256": "5bfa482c8a0593019ccf327526c7185606f1b65510780cca728f0d1d2815594c",
   "verses": 35817,
+  "verified": true
+ },
+ {
+  "id": "BBE",
+  "name": "Bible in Basic English",
+  "file": "selah-bbe.pdf",
+  "bytes": 9278476,
+  "pages": 658,
+  "sha256": "71f1c56abf5d99ba8ea8c9ce859737f0a5f5f219d1b81c217df474cc70cf3b84",
+  "verses": 31102,
   "verified": true
  },
  {
@@ -95,7 +65,37 @@
   "file": "selah-gnv.pdf",
   "bytes": 9250784,
   "pages": 669,
-  "sha256": "80b65bd7136181c0f608ab2d10a146ae5a25979900b9a7c5367d1a78b103146d",
+  "sha256": "e8b866b395ca032e888b666f890c9f34d9fa6b7bc1e99daf86364ff06cce2b89",
+  "verses": 31104,
+  "verified": true
+ },
+ {
+  "id": "YLT",
+  "name": "Young\u2019s Literal Translation",
+  "file": "selah-ylt.pdf",
+  "bytes": 9224798,
+  "pages": 662,
+  "sha256": "5776503c8c25ba1c5d5a9f10ed8ea521b930bfb4e5c4514a169ce6cfe43bf787",
+  "verses": 31102,
+  "verified": true
+ },
+ {
+  "id": "WBT",
+  "name": "Webster Bible",
+  "file": "selah-wbt.pdf",
+  "bytes": 12803832,
+  "pages": 654,
+  "sha256": "26d3ac2a5a7fb1f3ff0825a3b2985dce04a406153e180bc1326865c5266e3ce7",
+  "verses": 31102,
+  "verified": true
+ },
+ {
+  "id": "NHEB",
+  "name": "New Heart English Bible",
+  "file": "selah-nheb.pdf",
+  "bytes": 9105803,
+  "pages": 644,
+  "sha256": "9aa06242976946fe2d651f3229ff95833412f03bc5b50853a2ea8df342f5039c",
   "verses": 31104,
   "verified": true
  },
@@ -105,7 +105,7 @@
   "file": "selah-rv1909.pdf",
   "bytes": 8741962,
   "pages": 612,
-  "sha256": "424059420c674c43a430e772ecee10630b5c4d59ba9a5b2bef176e121ce28c6b",
+  "sha256": "5e6919182ae5e83d2b98837fb860bf812e10839d562b39e1019acf78c7f2e4b6",
   "verses": 31102,
   "verified": true
  }
