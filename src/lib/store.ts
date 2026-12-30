@@ -17,6 +17,7 @@ export interface State {
   layout: 'paragraph' | 'verse';
   font: Font;
   accent: Accent;
+  flowers: boolean;       // the flower art and tinted panels
   measure: 'narrow' | 'normal' | 'wide';
   justify: boolean;
   immersive: boolean;     // hide the bars while scrolling down a chapter
@@ -49,7 +50,7 @@ export interface State {
 
 const DEFAULT: State = {
   translation: 'BSB', theme: 'auto', fontSize: 19, lineHeight: 1.65, verseNumbers: true, layout: 'paragraph', font: 'literata',
-  accent: 'oxblood', measure: 'normal', justify: false, immersive: true, keepAwake: false, haptics: true, followAudio: true,
+  accent: 'oxblood', flowers: true, measure: 'normal', justify: false, immersive: true, keepAwake: false, haptics: true, followAudio: true,
   name: '', tabs: ['today', 'read', 'stories', 'traits', 'saved'], start: 'today', colorNames: {}, recent: [], searches: [], compare: null, read: {}, plans: {},
   position: null, marks: {}, savedStories: [], pinned: 'PSA 46:1',
   widgets: [
@@ -115,7 +116,7 @@ export function updateMark(key: string, fn: (m: Mark) => Mark | null) {
 }
 
 /** Look, reading and layout choices. Included in backups, and what "Reset settings" puts back. */
-const PREFS = ['translation', 'theme', 'accent', 'fontSize', 'lineHeight', 'verseNumbers', 'layout', 'font', 'measure', 'justify', 'immersive',
+const PREFS = ['translation', 'theme', 'accent', 'flowers', 'fontSize', 'lineHeight', 'verseNumbers', 'layout', 'font', 'measure', 'justify', 'immersive',
   'keepAwake', 'haptics', 'followAudio', 'compare', 'tabs', 'start', 'widgets', 'nativeWidget', 'rate', 'pitch'] as const;
 const pick = (s: State, keys: readonly (keyof State)[]) => Object.fromEntries(keys.map((k) => [k, s[k]])) as Partial<State>;
 export const resetPrefs = () => setState(pick(DEFAULT, PREFS.filter((k) => k !== 'translation')));

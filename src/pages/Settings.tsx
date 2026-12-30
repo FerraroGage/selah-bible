@@ -4,6 +4,7 @@ import { AccentPicker, TextSettings, Toggle } from '../components/TextSettings.t
 import { Seg, toast } from '../components/ui.tsx';
 import { InstallHelp } from '../components/InstallHelp.tsx';
 import { SECTIONS } from '../lib/sections.ts';
+import { Garland } from '../components/Art.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { buzz, resetPrefs, setState, useStore, type Section } from '../lib/store.ts';
 import { getPassage, langOf, trInfo } from '../lib/bible.ts';
@@ -33,6 +34,7 @@ export function Settings() {
   return (
     <div className="page">
       <header style={{ paddingTop: 28 }}><h1 className="h1">Settings</h1></header>
+      <Garland />
 
       <section className="section">
         <div className="section-head"><h2 className="h2">Look</h2></div>
@@ -40,6 +42,7 @@ export function Settings() {
           <p>{s.verseNumbers && <sup className="vn">1</sup>}The LORD is my shepherd; I shall not want. {s.verseNumbers && <sup className="vn">2</sup>}He makes me lie down in green pastures; He leads me beside quiet waters.</p>
         </div></div>
         <AccentPicker />
+        <Toggle id="fl" label="Flowers and color" hint="Drawings of the plants of the Bible, and tinted panels." checked={s.flowers} onChange={(flowers) => setState({ flowers })} />
         <TextSettings />
       </section>
 

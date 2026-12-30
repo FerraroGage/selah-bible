@@ -90,7 +90,7 @@ export function VerseActions({ keys, verses, tr, onDone, onListen }: {
 
 function ImageSheet({ text, label, tr, onClose }: { text: string; label: string; tr: string; onClose: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [style, setStyle] = useState<CardStyle>('paper');
+  const [style, setStyle] = useState<CardStyle>(getState().flowers ? 'flowers' : 'paper');
   const [fits, setFits] = useState(true);
   useEffect(() => {
     // the card always uses the light version of the accent, whatever theme the app is in
@@ -116,7 +116,7 @@ function ImageSheet({ text, label, tr, onClose }: { text: string; label: string;
     <Sheet title="Share as a picture" onClose={onClose}>
       <canvas ref={canvas} className="card-preview" role="img" aria-label={`Picture of ${label}`} style={{ display: fits ? undefined : 'none' }} />
       {!fits && <p className="muted">That’s too much text for one picture. Pick fewer verses and try again.</p>}
-      <div style={{ margin: '14px 0' }}><Seg label="Picture style" value={style} onChange={setStyle} options={[['paper', 'Paper'], ['night', 'Night'], ['accent', 'Color']]} /></div>
+      <div style={{ margin: '14px 0' }}><Seg label="Picture style" value={style} onChange={setStyle} options={[['flowers', 'Flowers'], ['paper', 'Paper'], ['night', 'Night'], ['accent', 'Color']]} /></div>
       <button className="btn primary" style={{ width: '100%' }} disabled={!fits} onClick={send}><Icon name="share" size={18} />Share or save</button>
     </Sheet>
   );

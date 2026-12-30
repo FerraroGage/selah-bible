@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Mark, Meadow, Picture, TINTS, ERA_LOOK, plantOf } from '../components/Art.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { Sheet, toast } from '../components/ui.tsx';
 import { shareText, verseText } from '../components/VerseActions.tsx';
@@ -67,7 +68,7 @@ function VerseOfDay() {
   const saved = useStore((s) => (key ? !!s.marks[key]?.saved : false));
   const first = p?.verses[0];
   return (
-    <section className="votd" aria-label="Verse of the day">
+    <section className="votd panel tint-rose" aria-label="Verse of the day">
       <div className="eyebrow">Verse of the day</div>
       <blockquote style={{ minHeight: 72 }} {...(p ? langAttrs(p.tr) : {})}>{p ? p.verses.map((v) => plain(v.text)).join(' ') : '\u00a0'}</blockquote>
       <cite>{prettyRef(ref)} · {p?.tr ?? tr}</cite>
@@ -80,6 +81,7 @@ function VerseOfDay() {
         <button className="icon-btn" aria-label="Share" onClick={() => p && shareText(verseText(p.verses, p.tr), prettyRef(ref))}><Icon name="share" /></button>
         {first && <a className="btn quiet" href={`#/read/${first.b}/${first.c}?v=${first.v}`}>Read in context</a>}
       </div>
+      <Meadow />
     </section>
   );
 }
@@ -92,11 +94,14 @@ function Continue() {
   return (
     <section className="tile">
       <div className="tile-head"><span className="eyebrow">{pos ? 'Continue reading' : 'Start reading'}</span></div>
-      <a href={`#/read/${target.b}/${target.c}`} style={{ textDecoration: 'none' }}>
+      <a className="with-art" href={`#/read/${target.b}/${target.c}`}>
+        <div>
         <div className="big">{bookName(target.b)} {target.c}</div>
         <p className="muted serif" {...(p ? langAttrs(p.tr) : {})} style={{ margin: 0, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
           {p?.verses.map((v) => plain(v.text)).join(' ')}
         </p>
+        </div>
+        <Picture name={plantOf(target.b)} className="sprig" />
       </a>
       {!pos && <p className="faint small">The Gospel of John is a good place to begin.</p>}
     </section>
@@ -127,7 +132,7 @@ function Traits() {
     <section className="tile">
       <div className="tile-head"><span className="eyebrow">When someone showed…</span><a className="link" href="#/traits">All</a></div>
       <div className="chips" style={{ marginTop: 4 }}>
-        {TRAITS.slice(0, 8).map((t) => <a key={t.id} className="chip" href={`#/traits/${t.id}`}>{t.label}</a>)}
+        {TRAITS.slice(0, 8).map((t, i) => <a key={t.id} className={`chip tint-${TINTS[i % 4]}`} href={`#/traits/${t.id}`}>{t.label}</a>)}
       </div>
     </section>
   );
@@ -137,7 +142,7 @@ function StoryTile() {
   const [i, setI] = useState(() => (Number(todayISO().replace(/-/g, '')) * 7) % STORIES.length);
   const st = STORIES[i];
   return (
-    <section className="tile">
+    <section className={`tile panel tint-${ERA_LOOK[st.era][1]}`}>
       <div className="tile-head">
         <span className="eyebrow">A story to read</span>
         <button className="icon-btn" aria-label="Another story" onClick={() => setI(Math.floor(Math.random() * STORIES.length))}><Icon name="shuffle" size={20} /></button>
@@ -147,6 +152,7 @@ function StoryTile() {
         <div className="big">{st.title}</div>
         <p className="muted" style={{ margin: 0 }}>{st.summary}</p>
       </a>
+      <Picture name={ERA_LOOK[st.era][0]} className="sprig corner" />
     </section>
   );
 }
@@ -198,7 +204,7 @@ function Streak() {
       <div className="tile-head"><span className="eyebrow">Reading rhythm</span></div>
       <div className="big">{n === 0 ? 'Open a chapter to begin' : `${n} day${n === 1 ? '' : 's'} in a row`}</div>
       <div className="streak-dots" aria-label="Last seven days">
-        {week.map((d) => <span key={+d} className={days.includes(todayISO(d)) ? 'on' : ''} title={d.toDateString()}>{d.toLocaleDateString(undefined, { weekday: 'narrow' })}</span>)}
+        {week.map((d) => <span key={+d} className={days.includes(todayISO(d)) ? 'on' : ''} title={d.toDateString()}>{days.includes(todayISO(d)) && <Mark n={0} />}{d.toLocaleDateString(undefined, { weekday: 'narrow' })}</span>)}
       </div>
     </section>
   );

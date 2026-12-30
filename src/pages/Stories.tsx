@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Between, ERA_LOOK, Garland, Mark, Picture } from '../components/Art.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { Scripture } from '../components/Scripture.tsx';
 import { Seg, Spinner, TopBar, toast } from '../components/ui.tsx';
@@ -81,14 +82,21 @@ export function Stories() {
         </div>
         <button className="btn" onClick={randomStory}><Icon name="shuffle" size={18} />Surprise me</button>
       </header>
+      <Garland />
       <div style={{ marginTop: 18 }}><Seg label="Browse by" value={order} options={ORDERS} onChange={(storyOrder) => setState({ storyOrder })} /></div>
 
       {order === 'chronological' && ERAS.map((era, i) => {
         const list = STORIES.filter((s) => s.era === era.name);
         return (
           <section key={era.name} className="era">
-            <div className="era-head"><span className="n">{String(i + 1).padStart(2, '0')}</span><h2 className="h2">{era.name}</h2><span className="faint small" style={{ marginLeft: 'auto' }}>{era.span}</span></div>
-            <p className="muted small" style={{ margin: '8px 0 0' }}>{era.blurb}</p>
+            <div className={`era-head panel tint-${ERA_LOOK[era.name][1]}`}>
+              <div>
+                <div className="eyebrow"><span className="n">{String(i + 1).padStart(2, '0')}</span> {era.span}</div>
+                <h2 className="h2">{era.name}</h2>
+                <p className="muted small">{era.blurb}</p>
+              </div>
+              <Picture name={ERA_LOOK[era.name][0]} className="sprig" />
+            </div>
             <ul className="rows">{list.map((s) => <StoryRow key={s.id} s={s} />)}</ul>
           </section>
         );
@@ -114,9 +122,9 @@ export function Stories() {
       {order === 'themes' && (
         <section className="era">
           <ul className="rows">
-            {(Object.keys(THEME_LABELS) as Theme[]).map((t) => {
+            {(Object.keys(THEME_LABELS) as Theme[]).map((t, i) => {
               const n = STORIES.filter((s) => s.themes.includes(t)).length;
-              return <li key={t}><a className="row" href={`#/stories?theme=${t}`}><span className="grow t serif" style={{ fontSize: 18 }}>{THEME_LABELS[t]}</span><span className="r">{n}</span><Icon name="next" size={18} className="chev" /></a></li>;
+              return <li key={t}><a className="row" href={`#/stories?theme=${t}`}><Mark n={i} /><span className="grow t serif" style={{ fontSize: 18 }}>{THEME_LABELS[t]}</span><span className="r">{n}</span><Icon name="next" size={18} className="chev" /></a></li>;
             })}
           </ul>
         </section>
@@ -153,7 +161,8 @@ export function StoryPage({ id }: { id: string }) {
           }}><Icon name={saved ? 'savedFill' : 'saved'} /></button>
         </>
       } />
-      <header className="story-hero">
+      <header className={`story-hero panel tint-${ERA_LOOK[st.era][1]}`}>
+        <Between plant={ERA_LOOK[st.era][0]}><span /></Between>
         <div className="kind">{st.kind} · {st.era}</div>
         <h1 className="h1">{st.title}</h1>
         <div className="muted small" style={{ fontWeight: 500 }}>{prettyRef(st.ref)} · {p?.tr ?? tr}</div>
@@ -167,9 +176,9 @@ export function StoryPage({ id }: { id: string }) {
           {st.themes.slice(0, 3).map((t) => <a key={t} className="chip" href={`#/stories?theme=${t}`} style={{ color: 'var(--ink-2)' }}>{THEME_LABELS[t]}</a>)}
         </div>
       </header>
-      <hr style={{ border: 0, borderTop: '1px solid var(--rule)', margin: '22px 0 8px' }} />
       {p?.fallbackFrom && <p className="fallback-note">{fallbackNote(p.fallbackFrom, p.tr, st.ref)}</p>}
       {p ? <Scripture verses={p.verses} tr={p.tr} speakingKey={speakingKey} /> : <Spinner />}
+      <Picture name="tailpiece" className="tailpiece" />
       <nav className="chapter-nav" aria-label="More stories">
         {prev ? <a href={`#/stories/${prev.id}`}><Icon name="back" size={18} />{prev.title}</a> : <span />}
         {next ? <a href={`#/stories/${next.id}`} style={{ textAlign: 'right' }}>{next.title}<Icon name="next" size={18} /></a> : <span />}

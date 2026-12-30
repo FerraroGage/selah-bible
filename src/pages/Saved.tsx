@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Garland, Picture } from '../components/Art.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { Seg, Sheet, toast } from '../components/ui.tsx';
 import { NoteSheet } from '../components/VerseActions.tsx';
@@ -56,6 +57,7 @@ export function Saved() {
   return (
     <div className="page">
       <header style={{ paddingTop: 28 }}><h1 className="h1">Saved</h1></header>
+      <Garland />
       <div style={{ marginTop: 14 }}>
         <Seg label="Show" value={tab} onChange={setTab} options={[
           ['saved', `Verses ${counts.saved || ''}`], ['highlights', `Highlights ${counts.highlights || ''}`],
@@ -78,6 +80,7 @@ export function Saved() {
       {tab !== 'stories' && (
         list.length === 0 ? (
           <div className="empty">
+            <Picture name="tailpiece" className="tailpiece" />
             <div className="serif">{needle ? 'Nothing matches' : tab === 'saved' ? 'No saved verses yet' : tab === 'notes' ? 'No notes yet' : 'No highlights yet'}</div>
             <p>While reading, tap a verse to save it, highlight it or write a note.</p>
           </div>
@@ -104,7 +107,7 @@ export function Saved() {
       )}
 
       {tab === 'stories' && (savedStories.length === 0 ? (
-        <div className="empty"><div className="serif">No saved stories</div><p>Tap the bookmark on any story to keep it here.</p></div>
+        <div className="empty"><Picture name="tailpiece" className="tailpiece" /><div className="serif">No saved stories</div><p>Tap the bookmark on any story to keep it here.</p></div>
       ) : (
         <ul className="rows" style={{ marginTop: 6 }}>
           {savedStories.map((id) => STORIES.find((s) => s.id === id)).filter(Boolean).map((s) => (

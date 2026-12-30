@@ -257,6 +257,19 @@ const steps = {
     expect(s.join() === 'rgb(0, 0, 0),#8dbb9b,20px', s.join());
     await p.goto(base + '#/read/JHN/1'); await p.waitForSelector('.scripture.f-garamond');
   },
+  'flowers are drawn, and can be switched off for good': async () => {
+    const p = await fresh('#/today');
+    await p.waitForSelector('.votd .meadow use');
+    // every part a drawing asks for exists, and is painted in a color of its own
+    const lost = await p.evaluate(() => [...document.querySelectorAll('.art use')].map((u) => u.getAttribute('href')).filter((h) => !document.querySelector(h)));
+    expect(!lost.length, `missing parts: ${[...new Set(lost)]}`);
+    const red = await p.evaluate(() => getComputedStyle(document.querySelector('defs .pf-bloom')).fill);
+    expect(red === 'rgb(198, 47, 45)', red);
+    await p.goto(base + '#/settings'); await p.click('#fl'); await p.waitForTimeout(300);
+    await p.goto(base + '#/today'); await p.reload(); await p.waitForSelector('.votd');
+    expect((await p.locator('.art').count()) === 0, 'flowers are still there');
+    expect((await p.evaluate(() => getComputedStyle(document.querySelector('.votd')).backgroundColor)) === 'rgba(0, 0, 0, 0)', 'the panel is still tinted');
+  },
   'the tab bar and opening screen can be changed': async () => {
     const p = await fresh('#/settings');
     await p.uncheck('input[aria-label="Traits in the tab bar"]'); await p.check('input[aria-label="Plans in the tab bar"]');
@@ -282,6 +295,9 @@ const steps = {
     const p = await fresh('#/read/JHN/3');
     await p.click('[data-key="JHN.3.16"]'); await p.click('.verse-panel button:has-text("Picture")');
     await p.waitForFunction(() => document.querySelector('.card-preview')?.width === 1080);
+    // the flower picture really has red flowers along the bottom and none behind the words
+    const reds = await p.evaluate(() => { const c = document.querySelector('.card-preview'), g = c.getContext('2d'); return [[0, 0, 1080, 900], [0, 1040, 1080, 310]].map((a) => { const d = g.getImageData(...a).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 180 && d[i + 1] < 70 && d[i + 2] < 70) n++; return n; }); });
+    expect(reds[0] === 0 && reds[1] > 15000, `red pixels above and below: ${reds}`);
     await p.evaluate(() => { navigator.canShare = undefined; });
     const [d] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }), p.click('button:has-text("Share or save")')]);
     expect(d.suggestedFilename() === 'John-3-16-BSB.png', d.suggestedFilename());

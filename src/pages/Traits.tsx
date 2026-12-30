@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Garland, Mark, Picture } from '../components/Art.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { Scripture } from '../components/Scripture.tsx';
 import { Spinner, TopBar } from '../components/ui.tsx';
@@ -15,9 +16,11 @@ export function TraitList() {
         <h1 className="h1">When someone showed…</h1>
         <p className="lede">Pick a trait to see who in the Bible showed it, and the moment they did.</p>
       </header>
-      <ul className="rows trait-list" style={{ marginTop: 18 }}>
-        {TRAITS.map((t) => (
+      <Garland />
+      <ul className="rows trait-list" style={{ marginTop: 6 }}>
+        {TRAITS.map((t, i) => (
           <li key={t.id}><a className="row" href={`#/traits/${t.id}`}>
+            <Mark n={i} />
             <span className="grow">
               <div className="t">{t.label}</div>
               <div className="s">{[...new Set(t.moments.map((m) => m.who))].slice(0, 3).join(' · ')}</div>
@@ -58,6 +61,7 @@ export function TraitPage({ id }: { id: string }) {
     <div className="page">
       <TopBar backTo="/traits" title={t.label} />
       {t.moments.map((m) => <MomentBlock key={m.story} m={m} tr={tr} />)}
+      <Picture name="tailpiece" className="tailpiece" />
     </div>
   );
 }

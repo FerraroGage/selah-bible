@@ -20,7 +20,13 @@ These are the usual signs that an interface was generated:
   numbers in a quiet grey, poetry set as indented lines, and supplied words in italics (Webster). I used thin
   rules to separate things rather than boxes.
 - **One accent colour, one job.** It starts as a deep oxblood, roughly the colour of a ribbon bookmark, and you can swap it for one of five others. It only
-  ever means "you are here" or "this is on". Nothing else in the app uses it.
+  ever means "you are here" or "this is on". Nothing else you can press uses it.
+- **Plants of the Bible, drawn like an old herbarium.** The red crown anemone still covers the hills of Galilee in
+  spring and may be the "lily of the field", so it leads. Pomegranate, almond, olive, wheat and grapevine follow, one for
+  each part of the Bible. They are flat ink and colour with veins, stamens and seeds, and no gradients. They sit where a
+  printed Bible has its headpieces, never behind the words. `node scripts/art/pictures.mjs` draws them again.
+- **Four quiet tints.** Rose, wheat, sage and sky fill whole panels from edge to edge on a phone. One switch in
+  Settings takes the flowers and the tints away.
 - **Four page colours.** Paper is a warm off-white, then Sepia, and Night is a warm near-black. Black is there for OLED screens.
   The highlight colours are muted, ink-like shades so text stays readable on all of them.
 - **Behaving like a native app.** On phones there's a bottom tab bar with up to five tabs that each

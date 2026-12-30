@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 (2026-12-30)
+
+- Flowers and color. Red anemones, pomegranates, almond blossom, olives, wheat and grapes, all plants named in the Bible, drawn for this app.
+- A field of red flowers grows under the verse of the day, and every chapter opens between two sprigs that suit its part of the Bible.
+- Stories, Traits, Plans and the other pages have their own drawings and soft colored panels, in the light, sepia, night and black looks.
+- A verse shared as a picture can have the flowers on it.
+- Prefer it plain? Turn off "Flowers and color" in Settings.
+
 ## 0.3.0 (2026-12-30)
 
 Translations:

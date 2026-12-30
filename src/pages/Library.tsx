@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { Garland } from '../components/Art.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { toast } from '../components/ui.tsx';
 import { Credit, TranslationList, describe, licenseOf } from '../components/Translations.tsx';
@@ -57,6 +58,7 @@ export function Library() {
         <h1 className="h1">Library</h1>
         <p className="lede">{INDEX!.translations.length} translations in {new Set(INDEX!.translations.map((t) => langOf(t.id).name)).size} languages, all free to read and share, and all searchable.</p>
       </header>
+      <Garland />
 
       <section className="section">
         <div className="section-head"><h2 className="h2">Translations</h2></div>

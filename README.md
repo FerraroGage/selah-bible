@@ -28,6 +28,7 @@ There's also a native Android app with a home-screen widget, but no signed downl
 - Reading plans run from three weeks in John to the whole Bible in a year, or you can make one from any book.
 - Read-aloud highlights each verse as it goes and scrolls along. You can pick a voice for each language, change the speed and pitch, or set a sleep timer.
 - Search is the box at the top of the Bible tab. It takes a reference (`jn 3:16`, `1 cor 13`), a book, a story or plain words, in any of the languages and with or without accents.
+- The flowers are plants named in the Bible. If you like a plain page, turn off "Flowers and color" in Settings.
 - You can change the page, accent color, typeface, spacing, tab bar and opening screen in Settings.
 - Bookmarks, highlights and notes stay on your device. Export them from Saved if you want a backup.
 - Eleven of the translations have a print-ready PDF in Library, listed with its page count and SHA-256.

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
+import { Between, Picture, plantOf } from '../components/Art.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { Scripture } from '../components/Scripture.tsx';
 import { Sheet, Spinner, toast } from '../components/ui.tsx';
@@ -230,9 +231,10 @@ export function Read() {
       {verses.length > 0 && (
         <article ref={page} key={`${b}.${c}`} className={turn && `turn-${turn}`} {...touch}>
           <div className="running-head">{bookName(b)}</div>
-          <span className="chapter-num" aria-label={`${isPsalm ? 'Psalm' : 'Chapter'} ${c}`}>{c}</span>
+          <Between plant={plantOf(b)}><span className="chapter-num" aria-label={`${isPsalm ? 'Psalm' : 'Chapter'} ${c}`}>{c}</span></Between>
           {book?.h?.[c - 1] && <p className="psalm-heading serif" {...langAttrs(tr)}>{book.h[c - 1]}</p>}
           <Scripture verses={verses} tr={tr} selected={sel} speakingKey={speakingKey} onVerse={toggle} />
+          <Picture name="tailpiece" className="tailpiece" />
           <div className="mark-read">
             <button className={'btn' + (isRead ? ' done' : '')} aria-pressed={isRead} onClick={() => mark(!isRead)}>
               <Icon name="check" size={18} />{isRead ? 'Read' : 'Mark as read'}

@@ -1,4 +1,5 @@
 import { useEffect, useState, type MouseEvent } from 'react';
+import { ArtParts, Picture } from './components/Art.tsx';
 import { Icon } from './components/Icon.tsx';
 import { Player } from './components/Player.tsx';
 import { Spinner, Toaster } from './components/ui.tsx';
@@ -24,6 +25,7 @@ function useAppearance() {
   const lh = useStore((s) => s.lineHeight);
   const accent = useStore((s) => s.accent);
   const measure = useStore((s) => s.measure);
+  const flowers = useStore((s) => s.flowers);
   useEffect(() => {
     const mq = matchMedia('(prefers-color-scheme: dark)');
     const apply = () => {
@@ -42,7 +44,8 @@ function useAppearance() {
     document.documentElement.style.setProperty('--text-size', `${size}px`);
     document.documentElement.style.setProperty('--text-leading', String(lh));
     document.documentElement.dataset.measure = measure;
-  }, [size, lh, measure]);
+    document.documentElement.dataset.flowers = flowers ? 'on' : 'off';
+  }, [size, lh, measure, flowers]);
 }
 
 export function App() {
@@ -79,6 +82,7 @@ export function App() {
 
   return (
     <div className="shell">
+      <ArtParts />
       <nav className="sidebar" aria-label="Main">
         <div className="brand">Selah<small>Read · Listen · Rest</small></div>
         {SECTIONS.map((t) => (
@@ -86,6 +90,7 @@ export function App() {
             <Icon name={t.icon} size={20} />{t.label}
           </a>
         ))}
+        <Picture name="border" className="border-art" fit="xMidYMax slice" />
       </nav>
       <main className={'main' + (player.tracks.length ? ' with-player' : '')} key={section + (parts[1] ?? '')}>
         {section === 'today' && <MobileMore items={rest} />}

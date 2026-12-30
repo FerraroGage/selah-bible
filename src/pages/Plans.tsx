@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Garland, Mark } from '../components/Art.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { Seg, Sheet, TopBar, toast } from '../components/ui.tsx';
 import { booksOf } from '../lib/bible.ts';
@@ -41,6 +42,7 @@ export function Plans() {
         <h1 className="h1">Reading plans</h1>
         <p className="lede">Go at your own pace. If you miss a day, the plan waits for you.</p>
       </header>
+      <Garland />
       {active.length > 0 && (
         <section className="section">
           <div className="section-head"><h2 className="h2">Yours</h2></div>
@@ -64,8 +66,9 @@ export function Plans() {
       <section className="section">
         <div className="section-head"><h2 className="h2">Start one</h2></div>
         <ul className="rows">
-          {PLANS.filter((p) => !mine[p.id]).map((p) => (
+          {PLANS.map((p, i) => !mine[p.id] && (
             <li key={p.id}><a className="row" href={`#${planPath(p.id)}`}>
+              <Mark n={i} />
               <span className="grow"><div className="t">{p.title}</div><div className="s">{p.about}</div></span>
               <span className="r">{p.days} days</span>
             </a></li>

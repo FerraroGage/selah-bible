@@ -22,11 +22,20 @@ const shots = [
   ['picture-arabic', '#/read/PSA/23', { translation: 'SVD' }, async (p) => { await p.click('[data-key="PSA.23.1"]'); await p.click('.verse-panel button:has-text("Picture")'); await p.waitForTimeout(900); }],
   ['picture-chinese', '#/read/JHN/3', { translation: 'CUVS' }, async (p) => { await p.click('[data-key="JHN.3.16"]'); await p.click('.verse-panel button:has-text("Picture")'); await p.waitForTimeout(900); }],
   ['settings-voice', '#/settings', {}, async (p) => { await p.locator('#voice').scrollIntoViewIfNeeded().catch(() => {}); }],
+  ['today', '#/today', {}, async (p) => p.waitForSelector('.votd .meadow use')],
+  ['today-end', '#/today', { readDays: [new Date().toISOString().slice(0, 10)], widgets: ['continue', 'traits', 'story', 'streak'].map((id) => ({ id, on: true })) }],
+  ['today-night', '#/today', { theme: 'night' }],
+  ['today-plain', '#/today', { flowers: false }],
+  ...['GEN/1', 'JOS/1', 'PSA/119', 'ISA/53', 'JHN/3', 'ACT/2', 'ROM/8', 'REV/21'].map((c) => [`chapter-${c.replace('/', '-')}`, `#/read/${c}`, {}]),
+  ['chapter-black', '#/read/PSA/119', { theme: 'black' }],
+  ['stories', '#/stories', {}], ['stories-sepia', '#/stories', { theme: 'sepia' }], ['story', '#/stories/' + 'creation', {}],
+  ['traits', '#/traits', {}], ['plans', '#/plans', {}], ['saved-empty', '#/saved', {}], ['settings', '#/settings', {}],
+  ['picture-flowers', '#/read/JHN/3', {}, async (p) => { await p.click('[data-key="JHN.3.16"]'); await p.click('.verse-panel button:has-text("Picture")'); await p.waitForTimeout(1500); }],
   ['today-arabic', '#/today', { translation: 'SVD' }],
   ['no-new-testament', '#/read/JHN/3', { translation: 'JPS' }],
 ];
 let bad = 0;
-for (const device of ['Pixel 7', 'iPhone SE']) {
+for (const device of ['Pixel 7', 'iPhone SE', 'Desktop Chrome']) {
   for (const [name, hash, s, act] of shots) {
     const p = await (await b.newContext({ ...pw.devices[device] })).newPage();
     await p.addInitScript((x) => localStorage.setItem('selah:v1', x), state(s));
@@ -48,6 +57,20 @@ for (const device of ['Pixel 7', 'iPhone SE']) {
         if (!a || !b || !seen(a)) continue;
         const range = document.createRange(); range.selectNodeContents(a);
         if (range.getBoundingClientRect().right + 4 > b.getBoundingClientRect().left) say(a, 'touches the name');
+      }
+      // drawings: there, a sensible size, and never on top of words
+      const plain = document.documentElement.dataset.flowers === 'off', arts = [...document.querySelectorAll('.art')].filter(seen);
+      if (plain ? arts.length : !arts.length && !document.querySelector('.hit')) out.push(plain ? 'flowers are off but still drawn' : 'no flowers');
+      for (const a of arts) {
+        const r = a.getBoundingClientRect(), name = a.dataset.art;
+        if (!a.childElementCount) out.push(`${name} is empty`);
+        if (r.width < 30 || r.height < 30) out.push(`${name} is only ${Math.round(r.width)}×${Math.round(r.height)}`);
+        const near = a.closest('.panel, .row, .with-art, article, .sidebar, .empty, .tile');
+        for (const t of near?.querySelectorAll('.t, .s, .r, .h1, .h2, .big, p, blockquote, cite, .btn, .chapter-num, .eyebrow, .running-head, a:not(.row):not(.with-art)') ?? []) {
+          if (!seen(t) || t.contains(a)) continue;
+          const range = document.createRange(); range.selectNodeContents(t);
+          for (const q of range.getClientRects()) if (q.width && q.left < r.right - 2 && q.right > r.left + 2 && q.top < r.bottom - 2 && q.bottom > r.top + 2) { say(t, `under ${name}`); break; }
+        }
       }
       return out;
     });
