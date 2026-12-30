@@ -226,7 +226,7 @@ export function Read() {
 
       {error && <div className="empty"><div className="serif">Couldn’t load this translation</div><p>{error}. Check your connection, or download it for offline use in Library.</p></div>}
       {!data && !error && <Spinner />}
-      {missing && <div className="empty"><div className="serif">{bookName(b)} isn’t in the {tr}</div><p>{trInfo(tr).partial ? `The ${trInfo(tr).name} has the ${trInfo(tr).partial!.replace(' only', '')} only.` : 'Try another translation.'}</p>
+      {missing && <div className="empty"><Picture name="tailpiece" className="tailpiece" /><div className="serif">{bookName(b)} isn’t in the {tr}</div><p>{trInfo(tr).partial ? `The ${trInfo(tr).name} has the ${trInfo(tr).partial!.replace(' only', '')} only.` : 'Try another translation.'}</p>
         <button className="btn" onClick={() => setPicker('tr')}>Choose another</button></div>}
       {verses.length > 0 && (
         <article ref={page} key={`${b}.${c}`} className={turn && `turn-${turn}`} {...touch}>

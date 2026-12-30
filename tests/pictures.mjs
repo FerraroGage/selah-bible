@@ -35,7 +35,7 @@ const shots = [
   ['no-new-testament', '#/read/JHN/3', { translation: 'JPS' }],
 ];
 let bad = 0;
-for (const device of ['Pixel 7', 'iPhone SE', 'Desktop Chrome']) {
+await Promise.all(['Pixel 7', 'iPhone SE', 'Desktop Chrome'].map(async (device) => {
   for (const [name, hash, s, act] of shots) {
     const p = await (await b.newContext({ ...pw.devices[device] })).newPage();
     await p.addInitScript((x) => localStorage.setItem('selah:v1', x), state(s));
@@ -82,6 +82,6 @@ for (const device of ['Pixel 7', 'iPhone SE', 'Desktop Chrome']) {
     await p.screenshot({ path: `${out}/${device.replace(' ', '-')}-${name}.png`, scale: 'css' });
     await p.context().close();
   }
-}
+}));
 await b.close();
 process.exit(bad ? 1 : 0);
