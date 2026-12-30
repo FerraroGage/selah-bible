@@ -101,10 +101,15 @@ const steps = {
       const speech = {
         getSupportedVoices: async () => ({ voices: ++calls < 3 ? [] : voices }),  // the engine takes a moment to start
         speak: (o) => { const g = gen; line = line.then(() => g !== gen ? new Promise(() => {}) : (said.push(o), new Promise((r) => setTimeout(r, 200)))); return line; },
-        stop: async () => { gen++; line = Promise.resolve(); }, addListener: async () => ({ remove() {} }),
+        stop: async () => { gen++; line = Promise.resolve(); },
       };
-      const quiet = new Proxy({}, { get: (_, k) => (k === 'then' ? undefined : async () => ({ route: null, remove() {} })) });
-      window.CapacitorCustomPlatform = { name: 'android', plugins: { TextToSpeech: speech, WidgetBridge: quiet, App: quiet, StatusBar: quiet, Share: quiet } };
+      // what the app's native shell puts in place before the page runs
+      window.androidBridge = {};
+      window.Capacitor = {
+        PluginHeaders: [{ name: 'TextToSpeech', methods: Object.keys(speech).map((name) => ({ name, rtype: 'promise' })) },
+          { name: 'WidgetBridge', methods: ['update', 'consumeRoute'].map((name) => ({ name, rtype: 'promise' })) }],
+        nativePromise: (plugin, method, o) => (plugin === 'TextToSpeech' ? speech[method](o) : Promise.resolve({ route: null })),
+      };
     });
     await p.reload(); await p.waitForSelector('[data-key="PSA.23.1"]'); await p.waitForTimeout(1500);
     await p.click('button[aria-label="Listen to this chapter"]');
