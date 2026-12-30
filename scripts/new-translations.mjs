@@ -88,6 +88,8 @@ const segond = (t, english) => {
   return out;
 };
 
+const chineseNotes = (s) => s.replace(/〔[^〕]*〕/g, '').replace(/（有古卷[^（）]*）/g, '').trim() || s;
+
 export function loadNew(src, grid) {
   const at = (...p) => path.join(src, ...p);
   const eb = (f) => S.vref(at('ebible/corpus', f), at('ebible'));
@@ -114,8 +116,9 @@ export function loadNew(src, grid) {
     SV: () => mixed(S.rechunk(move(unfold(S.zefania(ob('dut-statenvertaling.zefania.xml'))), STATEN), { JOB: hebrew.JOB })),
     BG: () => each(mixed(S.osis(ob('pol-gdanska.osis.xml'))), (s) => s.replace(/\b\d+\.\d+\s+/g, '').replace(/^"?>/, '').replace(/_/g, ' ').replace(/Gałą˙/g, 'gałąź')),
     SYN: () => each(move(mixed(move(S.zefania(ob('rus-synodal.zefania.xml')), { '1SA 21:16': '1SA 21:15' })), SYNODAL), (s) => s.replace(/\(\d+:\d+\)\s*/g, '').replace(/\s*\|\s*/g, ' ').replace(/\[([^\][]{1,60})\]/g, '_$1_')),
-    CUVS: () => move(S.usfx(ob('chi-cuv-simp.usfx.xml')), CUV),
-    CUV: () => move(S.usfx(ob('chi-cuv.usfx.xml')), CUV),
+    // 〔…〕 and （有古卷…） hold the translators' notes ("or", "the original has", "some copies"). A verse that is only such a note keeps it.
+    CUVS: () => each(move(S.usfx(ob('chi-cuv-simp.usfx.xml')), CUV), chineseNotes),
+    CUV: () => each(move(S.usfx(ob('chi-cuv.usfx.xml')), CUV), chineseNotes),
     VIE: () => each(S.osis(ob('vie-cadman.osis.xml')), (s) => s.replace(/\(\d+ ?-:?\d+\)\s*/g, '').replace(/₫/g, '.')),
     ADB: () => S.osis(ob('tgl-tagalog.osis.xml')),
     SVD: () => english(eb('arb-arb_vd.txt')),
