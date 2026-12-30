@@ -115,7 +115,9 @@ const steps = {
     });
     await p.reload(); await p.waitForSelector('[data-key="PSA.23.1"]'); await p.waitForTimeout(1500);
     await p.click('button[aria-label="Listen to this chapter"]');
-    await p.waitForSelector('.v.speaking[data-key="PSA.23.3"]');
+    await p.waitForSelector('.v.speaking[data-key="PSA.23.3"]').catch(async (e) => {
+      throw new Error(await p.evaluate(() => `said ${JSON.stringify(window.said)}; player: ${document.querySelector('.player')?.textContent}; toast: ${document.querySelector('.toast')?.textContent}; at ${location.hash}`));
+    });
     const said = await p.evaluate(() => window.said);
     expect(said.every((x) => x.lang === 'en-US' && x.voice === undefined), JSON.stringify(said[0]));
     expect(said[0].queueStrategy === 0 && said[1].queueStrategy === 1, 'verses are not queued');
