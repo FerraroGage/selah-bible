@@ -39,7 +39,10 @@ await Promise.all(['Pixel 7', 'iPhone SE', 'Desktop Chrome'].map(async (device) 
   for (const [name, hash, s, act] of shots) {
     const p = await (await b.newContext({ ...pw.devices[device] })).newPage();
     await p.addInitScript((x) => localStorage.setItem('selah:v1', x), state(s));
-    await p.goto(base + hash); await p.waitForSelector('.page'); await p.waitForTimeout(700);
+    await p.goto(base + hash); await p.waitForSelector('.page');
+    // words and drawings arrive after the page itself; a page that never gets them is reported below
+    await p.waitForFunction(() => !document.querySelector('.spinner') && (document.documentElement.dataset.flowers === 'off' || document.querySelector('.art *, .hit')), null, { timeout: 20000 }).catch(() => {});
+    await p.waitForTimeout(500);
     try { await act?.(p); } catch (e) { bad++; console.log('✗', device, name, e.message.split('\n')[0]); }
     // words that run out of their box, off the screen, or over each other
     const wrong = await p.evaluate(() => {
@@ -76,8 +79,9 @@ await Promise.all(['Pixel 7', 'iPhone SE', 'Desktop Chrome'].map(async (device) 
     });
     for (const w of wrong) { bad++; console.log('✗', device, name, w); }
     if (name.startsWith('psalm-')) {
-      const f = await p.evaluate(() => { const e = document.querySelector('.scripture .v'), l = document.querySelector('.scripture .line') ?? e, c = getComputedStyle(e); return `${c.fontSize}/${c.lineHeight} ${c.direction} starts at ${Math.round(c.direction === 'rtl' ? innerWidth - l.getBoundingClientRect().right : l.getBoundingClientRect().left)}px from its edge`; });
-      console.log(' ', device, name, f);
+      const f = await p.evaluate(() => { const e = document.querySelector('.scripture .v'); if (!e) return 'has no words'; const l = document.querySelector('.scripture .line') ?? e, c = getComputedStyle(e); return `${c.fontSize}/${c.lineHeight} ${c.direction} starts at ${Math.round(c.direction === 'rtl' ? innerWidth - l.getBoundingClientRect().right : l.getBoundingClientRect().left)}px from its edge`; });
+      if (f === 'has no words') bad++;
+      console.log(f === 'has no words' ? '✗' : ' ', device, name, f);
     }
     await p.screenshot({ path: `${out}/${device.replace(' ', '-')}-${name}.png`, scale: 'css' });
     await p.context().close();

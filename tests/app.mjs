@@ -149,7 +149,7 @@ const steps = {
   'compare shows the most read ones, and the choice is kept': async () => {
     const p = await fresh('#/read/JHN/3');
     const open = async () => { await p.click('[data-key="JHN.3.16"]'); await p.click('.verse-panel button:has-text("Compare")'); };
-    await open(); await p.waitForFunction(() => document.querySelectorAll('.compare-text').length === 6);
+    await open(); await p.waitForFunction(() => document.querySelectorAll('.compare-text').length === 6, null, { timeout: 20000 }); // six whole Bibles to load
     await p.click('button:has-text("Choose translations")'); await p.click('.tr-row:has(.code:text-is("YLT"))'); await p.click('.tr-row:has(.code:text-is("SVD"))');
     await p.click('button:has-text("Compare 8")'); await p.waitForSelector('.compare-text[dir="rtl"]');
     await p.waitForTimeout(300); await p.reload(); await open(); await p.waitForSelector('.compare-row:has-text("Young’s Literal")');
