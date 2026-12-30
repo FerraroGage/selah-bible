@@ -4,7 +4,7 @@ import { Scripture } from '../components/Scripture.tsx';
 import { Sheet, Spinner, toast } from '../components/ui.tsx';
 import { TextSettings } from '../components/TextSettings.tsx';
 import { VerseActions } from '../components/VerseActions.tsx';
-import { INDEX, booksOf, bookName, loadTranslation, todayISO, trInfo, type PassageVerse, type TranslationData } from '../lib/bible.ts';
+import { INDEX, booksOf, bookName, langAttrs, loadTranslation, todayISO, trInfo, type PassageVerse, type TranslationData } from '../lib/bible.ts';
 import { buzz, getState, setState, useStore } from '../lib/store.ts';
 import { cameBack } from '../lib/nav.ts';
 import { chapterLabel, markChapter } from '../lib/plans.ts';
@@ -14,6 +14,7 @@ import { listen } from '../lib/listen.ts';
 import { usePlayer } from '../lib/tts.ts';
 import { parseHuman } from '../lib/ref.ts';
 import { SearchResults, openRef } from './Search.tsx';
+import { TranslationList, licenseOf } from '../components/Translations.tsx';
 
 export function Read() {
   const { parts, query } = useRoute();
@@ -224,13 +225,14 @@ export function Read() {
 
       {error && <div className="empty"><div className="serif">Couldn’t load this translation</div><p>{error}. Check your connection, or download it for offline use in Library.</p></div>}
       {!data && !error && <Spinner />}
-      {missing && <div className="empty"><div className="serif">{bookName(b)} isn’t in the {tr}</div><p>Try another translation.</p></div>}
+      {missing && <div className="empty"><div className="serif">{bookName(b)} isn’t in the {tr}</div><p>{trInfo(tr).partial ? `The ${trInfo(tr).name} has the ${trInfo(tr).partial!.replace(' only', '')} only.` : 'Try another translation.'}</p>
+        <button className="btn" onClick={() => setPicker('tr')}>Choose another</button></div>}
       {verses.length > 0 && (
         <article ref={page} key={`${b}.${c}`} className={turn && `turn-${turn}`} {...touch}>
           <div className="running-head">{bookName(b)}</div>
           <span className="chapter-num" aria-label={`${isPsalm ? 'Psalm' : 'Chapter'} ${c}`}>{c}</span>
-          {book?.h?.[c - 1] && <p className="psalm-heading serif">{book.h[c - 1]}</p>}
-          <Scripture verses={verses} selected={sel} speakingKey={speakingKey} onVerse={toggle} />
+          {book?.h?.[c - 1] && <p className="psalm-heading serif" {...langAttrs(tr)}>{book.h[c - 1]}</p>}
+          <Scripture verses={verses} tr={tr} selected={sel} speakingKey={speakingKey} onVerse={toggle} />
           <div className="mark-read">
             <button className={'btn' + (isRead ? ' done' : '')} aria-pressed={isRead} onClick={() => mark(!isRead)}>
               <Icon name="check" size={18} />{isRead ? 'Read' : 'Mark as read'}
@@ -241,7 +243,7 @@ export function Read() {
             {next ? <a href={href(next)}>{bookName(next.b)} {next.c}<Icon name="next" size={18} /></a> : <span />}
           </nav>
           <p className="faint small" style={{ textAlign: 'center', maxWidth: 'var(--measure)', margin: '0 auto' }}>
-            {trInfo(tr).name} · Public domain ·{' '}
+            {trInfo(tr).name} · {licenseOf(tr)} ·{' '}
             <a className="link" href={`https://www.biblegateway.com/passage/?search=${encodeURIComponent(title)}&version=NIV`} target="_blank" rel="noreferrer">Read in NIV / ESV / NLT ↗</a>
           </p>
         </article>
@@ -269,8 +271,9 @@ export function BookPicker({ current, tr, onClose }: { current: { b: string; c: 
   const picked = books.find((x) => x.id === open);
   const read = useStore((s) => s.read);
   const recent = getState().recent.filter((k) => k !== `${current.b}.${current.c}` && books.some((x) => x.id === k.split('.')[0])).slice(0, 4);
+  const both = books.some((x) => x.t === 'NT') && books.some((x) => x.t !== 'NT');
   const readIn = (id: string) => Object.keys(read).filter((k) => k.startsWith(id + '.')).length;
-  const groups = [...new Set(books.filter((x) => (testament === 'NT' ? x.t === 'NT' : x.t !== 'NT')).map((x) => x.group))];
+  const groups = [...new Set(books.filter((x) => (!both || (testament === 'NT' ? x.t === 'NT' : x.t !== 'NT'))).map((x) => x.group))];
   return (
     <Sheet title={picked ? picked.name : 'Books'} onClose={onClose}>
       {picked ? (
@@ -292,12 +295,12 @@ export function BookPicker({ current, tr, onClose }: { current: { b: string; c: 
               <div className="chips">{recent.map((k) => <a key={k} className="chip" href={`#/read/${k.replace('.', '/')}`}>{chapterLabel(k)}</a>)}</div>
             </div>
           )}
-          <div style={{ margin: '4px 0 8px' }}>
+          {both && <div style={{ margin: '4px 0 8px' }}>
             <div className="seg" role="group" aria-label="Testament">
               <button aria-pressed={testament === 'OT'} onClick={() => setTestament('OT')}>Old Testament</button>
               <button aria-pressed={testament === 'NT'} onClick={() => setTestament('NT')}>New Testament</button>
             </div>
-          </div>
+          </div>}
           {groups.map((g) => (
             <div key={g} className="book-group">
               <div className="eyebrow">{g}</div>
@@ -318,18 +321,8 @@ export function TranslationPicker({ onClose }: { onClose: () => void }) {
   const cur = useStore((s) => s.translation);
   return (
     <Sheet title="Translation" onClose={onClose}>
-      <ul className="rows">
-        {INDEX!.translations.map((t) => (
-          <li key={t.id}>
-            <button className={'row tr-row' + (t.id === cur ? ' cur' : '')} onClick={() => { setState({ translation: t.id }); onClose(); }}>
-              <span className="code">{t.id}</span>
-              <span className="grow"><div className="t">{t.name}</div><div className="s">{t.style} · {t.year}</div></span>
-              {t.id === cur && <Icon name="check" className="chev" />}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <p className="faint small" style={{ marginTop: 14 }}>Every translation here is in the public domain, so it can be read, copied and shared freely. See Library for NIV, ESV and others.</p>
+      <TranslationList current={cur} onPick={(id) => { setState({ translation: id }); onClose(); }} />
+      <p className="faint small" style={{ marginTop: 14 }}>All of these are free to read, copy and share. See <a className="link" href="#/library">Library</a> for how the list is sorted, and for NIV, ESV, NLT and others.</p>
     </Sheet>
   );
 }

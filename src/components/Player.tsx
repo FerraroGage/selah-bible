@@ -43,7 +43,7 @@ export function Player() {
             </div>
           </div>
           <Toggle id="fa" label="Scroll along with the voice" checked={follow} onChange={(followAudio) => setState({ followAudio })} />
-          <p className="faint small">Voices are in <a className="link" href="#/settings">Settings</a>.</p>
+          <p className="faint small">Voices are in <a className="link" href="#/settings" onClick={() => setOpen(false)}>Settings</a>.</p>
         </Sheet>
       )}
     </div>

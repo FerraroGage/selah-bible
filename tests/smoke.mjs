@@ -96,8 +96,10 @@ await step('a trait shows who showed it, the verse, and opens the story', async 
 await step('listen reads verse by verse and highlights the current verse', async () => {
   // Headless browsers have no voices; stand in a fake engine that "speaks" each utterance for 600 ms.
   await p.addInitScript(() => {
-    const fake = { speaking: false, getVoices: () => [{ name: 'Test Premium', lang: 'en-US', localService: true, voiceURI: 'test' }],
-      speak(u) { setTimeout(() => u.onend?.(), 600); }, cancel() {}, onvoiceschanged: null };
+    const line = [];
+    const next = () => { const u = line[0]; fake.speaking = !!u; if (!u) return; u.onstart?.(); u.timer = setTimeout(() => { line.shift(); u.onend?.(); next(); }, 600); };
+    const fake = { speaking: false, pending: false, getVoices: () => [{ name: 'Test Premium', lang: 'en-US', localService: true, voiceURI: 'test' }],
+      speak(u) { line.push(u); if (line.length === 1) next(); }, cancel() { clearTimeout(line[0]?.timer); line.length = 0; fake.speaking = false; }, onvoiceschanged: null };
     window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } }; // the real one refuses a made-up voice
     Object.defineProperty(window, 'speechSynthesis', { value: fake, configurable: true });
   });

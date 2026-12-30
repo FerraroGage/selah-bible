@@ -4,10 +4,10 @@ import { Player } from './components/Player.tsx';
 import { Spinner, Toaster } from './components/ui.tsx';
 import { loadIndex } from './lib/bible.ts';
 import { go, useRoute } from './lib/router.ts';
-import { buzz, setState, useStore } from './lib/store.ts';
+import { buzz, useStore } from './lib/store.ts';
 import { SECTIONS } from './lib/sections.ts';
 import { openTab } from './lib/nav.ts';
-import { listVoices, ttsAvailable, usePlayer } from './lib/tts.ts';
+import { usePlayer } from './lib/tts.ts';
 import { startWidgetSync } from './lib/native.ts';
 import { Today } from './pages/Today.tsx';
 import { Read } from './pages/Read.tsx';
@@ -53,9 +53,6 @@ export function App() {
   useAppearance();
   useEffect(() => { loadIndex().then(() => { setReady(true); startWidgetSync(); }, () => setFailed(true)); }, []);
 
-  // pick the most natural voice on this device once, so read-aloud sounds right the first time
-  const voice = useStore((s) => s.voice);
-  useEffect(() => { if (!voice && ttsAvailable) listVoices('en').then((v) => { if (v[0]) setState({ voice: v[0].id }); }).catch(() => {}); }, []);
   const chosen = useStore((s) => s.tabs);
   const tabs = chosen.map((id) => SECTIONS.find((x) => x.id === id)).filter((x) => x !== undefined);
   const rest = SECTIONS.filter((x) => !chosen.includes(x.id));

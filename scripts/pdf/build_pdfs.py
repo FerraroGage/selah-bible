@@ -1,4 +1,5 @@
-"""Builds a print-ready PDF for every translation and verifies each one.
+"""Builds the print-ready PDFs and verifies each one. Eleven translations have one: a PDF is about 9 MB,
+and the website is published whole each time, so a PDF for all of them would be too much to carry.
 
 Verification, per file:
   * the PDF opens and has a sane page count;
@@ -17,8 +18,9 @@ OUT = ROOT / "public" / "pdf"
 OUT.mkdir(parents=True, exist_ok=True)
 FONTS = str(ROOT / "scripts" / "pdf" / "fonts")
 index = json.loads((ROOT / "public/data/index.json").read_text())
+PDFS = ["KJV", "WEB", "ASV", "BSB", "DRC", "BBE", "GNV", "YLT", "WBT", "NHEB", "RV1909"]
 VERIFY_ONLY = "--verify-only" in sys.argv
-wanted = [a for a in sys.argv[1:] if not a.startswith("--")] or [t["id"] for t in index["translations"]]
+wanted = [a for a in sys.argv[1:] if not a.startswith("--")] or PDFS
 
 def norm(s: str) -> str:
     s = re.sub(r"\s*\u00ad\s*", "", s.replace("_", ""))   # soft hyphens inserted at line breaks

@@ -29,6 +29,8 @@ export interface State {
   colorNames: Partial<Record<Highlight, string>>;
   recent: string[];       // chapters lately opened, "JHN.3"
   searches: string[];
+  /** Translations shown in Compare. null picks the most read ones in the same language. */
+  compare: string[] | null;
   read: Record<string, string>;                               // chapter -> day it was marked read
   plans: Record<string, { started: string; done: string[] }>;
   position: { b: string; c: number } | null;
@@ -37,7 +39,8 @@ export interface State {
   pinned: string | null;            // reference pinned to home and widgets
   widgets: { id: WidgetId; on: boolean }[];
   nativeWidget: { content: 'votd' | 'pinned' | 'continue'; style: 'paper' | 'night' };
-  voice: string | null;
+  /** The read-aloud voice chosen for each language, e.g. { en: "…" }. A language that isn't here uses the device's own voice. */
+  voices: Record<string, string>;
   rate: number;
   pitch: number;
   readDays: string[];               // ISO dates on which a chapter was opened
@@ -47,14 +50,14 @@ export interface State {
 const DEFAULT: State = {
   translation: 'BSB', theme: 'auto', fontSize: 19, lineHeight: 1.65, verseNumbers: true, layout: 'paragraph', font: 'literata',
   accent: 'oxblood', measure: 'normal', justify: false, immersive: true, keepAwake: false, haptics: true, followAudio: true,
-  name: '', tabs: ['today', 'read', 'stories', 'traits', 'saved'], start: 'today', colorNames: {}, recent: [], searches: [], read: {}, plans: {},
+  name: '', tabs: ['today', 'read', 'stories', 'traits', 'saved'], start: 'today', colorNames: {}, recent: [], searches: [], compare: null, read: {}, plans: {},
   position: null, marks: {}, savedStories: [], pinned: 'PSA 46:1',
   widgets: [
     { id: 'votd', on: true }, { id: 'continue', on: true }, { id: 'plan', on: true }, { id: 'traits', on: true }, { id: 'story', on: true },
     { id: 'pinned', on: true }, { id: 'saved', on: true }, { id: 'streak', on: false },
   ],
   nativeWidget: { content: 'votd', style: 'paper' },
-  voice: null, rate: 0.95, pitch: 1, readDays: [], storyOrder: 'chronological',
+  voices: {}, rate: 0.95, pitch: 1, readDays: [], storyOrder: 'chronological',
 };
 
 const KEY = 'selah:v1';
@@ -62,6 +65,11 @@ function load(): State {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || '{}');
     const s = { ...DEFAULT, ...raw } as State;
+    // Before 0.3.0 the app picked one voice by itself. On Android that was "English Australia" for everyone, only because
+    // it comes first in the alphabet, and inside the apps it was a position in a list that changes. Neither is worth keeping.
+    const old = raw.voice as string | null | undefined;
+    if (old && !raw.voices && !/^\d+$/.test(old) && !/Android/.test(navigator.userAgent)) s.voices = { en: old };
+    delete (s as { voice?: unknown }).voice;
     // the Comfort widget became Traits; keep its place and on/off choice
     s.widgets = s.widgets.map((w) => ((w.id as string) === 'feelings' ? { ...w, id: 'traits' } : w));
     // keep widgets list complete if new widgets were added in an update
@@ -108,7 +116,7 @@ export function updateMark(key: string, fn: (m: Mark) => Mark | null) {
 
 /** Look, reading and layout choices. Included in backups, and what "Reset settings" puts back. */
 const PREFS = ['translation', 'theme', 'accent', 'fontSize', 'lineHeight', 'verseNumbers', 'layout', 'font', 'measure', 'justify', 'immersive',
-  'keepAwake', 'haptics', 'followAudio', 'tabs', 'start', 'widgets', 'nativeWidget', 'rate', 'pitch'] as const;
+  'keepAwake', 'haptics', 'followAudio', 'compare', 'tabs', 'start', 'widgets', 'nativeWidget', 'rate', 'pitch'] as const;
 const pick = (s: State, keys: readonly (keyof State)[]) => Object.fromEntries(keys.map((k) => [k, s[k]])) as Partial<State>;
 export const resetPrefs = () => setState(pick(DEFAULT, PREFS.filter((k) => k !== 'translation')));
 

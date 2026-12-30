@@ -1,5 +1,5 @@
 // Converts public-domain source texts into the compact per-book JSON the app reads.
-// Usage: node scripts/build-data.mjs <scrollmapper json dir> <world-english-bible json dir>
+// Usage: node scripts/build-data.mjs <folder that scripts/fetch-sources.sh filled>
 // Output: public/data/<TR>.json and public/data/index.json
 //
 // <TR>.json = { [BOOK]: book }, book shape: { c: string[][], f: string[], h?: {[chapter]: heading} }
@@ -8,10 +8,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { BOOKS, TRANSLATIONS } from './canon.mjs';
+import { BOOKS, LANGUAGES, TRANSLATIONS } from './canon.mjs';
+import { loadNew } from './new-translations.mjs';
+import { onGrid } from './sources.mjs';
 
-const [, , SM_DIR, WEB_DIR] = process.argv;
-if (!SM_DIR || !WEB_DIR) throw new Error('usage: build-data.mjs <scrollmapper json dir> <web json dir>');
+const SRC = process.argv[2];
+if (!SRC) throw new Error('usage: build-data.mjs <sources folder>');
+const SM_DIR = path.join(SRC, 'bible_databases/formats/json'), WEB_DIR = path.join(SRC, 'world-english-bible/json');
 const OUT = path.resolve('public/data');
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
@@ -83,8 +86,15 @@ const CLEAN = {
   kjv: (s) => s.replace(/[[\]]/g, ''),
   asv: (s) => s.replace(/\[Selah\]?/g, 'Selah.').replace(/\[/g, '').replace(/\]/g, '').replace(/Selah\.\./g, 'Selah.'),
   bbe: (s) => s.replace(/\s*\*{3}\s*/g, ' … ').replace(/^\s*…\s*$/, '…').trim(),
+  plain: (s) => s.replace(/[[\]]/g, ''),
   // supplied words in brackets become _underscored_ -> rendered in italics by the app
   italics: (s) => s.replace(/\[([^\]]*)\]/g, '_$1_').replace(/[[\]]/g, ''),
+  // Rotherham: [="..."] explains a name, [[...]] marks doubtful passages, [****] is a section break, [word] is supplied
+  rotherham: (s) => s.replace(/\]\]\s*OTHERWISE\..*$/s, '').replace(/\[\*+\]|\[\[|\]\]/g, '')
+    .replace(/\s*\[(?:"=|=")([^\]]*?)"?\]\s*/g, (_, g) => ` (“${g.replace(/" "/g, '” “')}”) `).replace(/\) (?=[,.;:!?—])/g, ')')
+    .replace(/\[([^\]]*)\]/g, '_$1_').replace(/[[\]]/g, ''),
+  // one verse of the CPDV carries the translator's footnote at its end
+  cpdv: (s) => s.replace(/ The expression “first Sabbath” refers to Easter Sunday.*$/s, ''),
 };
 
 function loadSM(tr) {
@@ -109,11 +119,19 @@ function loadSM(tr) {
 
 // ---------- build ----------
 const web = loadWEB();
-const index = { generated: new Date().toISOString().slice(0, 10), books: [], translations: [] };
+// Every translation added since 0.3.0 is laid out on the KJV's verse grid, so the same reference finds the same verse in all of them.
+const kjvGrid = Object.fromEntries(Object.entries(loadSM(TRANSLATIONS.find((t) => t.id === 'KJV'))).map(([b, bk]) => [b, bk.c.map((vs) => vs.length)]));
+const readers = loadNew(SRC, kjvGrid);
+const index = { generated: new Date().toISOString().slice(0, 10), languages: LANGUAGES, books: [], grids: {}, translations: [] };
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const bookMeta = new Map();
 
 for (const tr of TRANSLATIONS) {
-  const books = tr.file === 'WEB' ? web : loadSM(tr);
+  const notes = [];
+  const books = tr.file === 'WEB' ? web
+    : tr.file === 'new' ? Object.fromEntries(Object.entries(onGrid(readers[tr.id](), kjvGrid, (m) => notes.push(m)))
+      .map(([b, c]) => [b, { c: c.map((vs) => vs.map((v) => v.split('\n').map(tidy).filter(Boolean).join('\n'))) }]))
+      : loadSM(tr);
   let verses = 0, empty = 0;
   const list = [];
   const all = {};
@@ -124,7 +142,7 @@ for (const tr of TRANSLATIONS) {
     // Layout: borrow paragraph/poetry flags from the WEB where the verse grid matches.
     if (!bk.f) {
       bk.f = bk.c.map((vs, ci) => {
-        const wf = tr.borrowLayout && web[b.id]?.f[ci];
+        const wf = (tr.borrowLayout || tr.file === 'new') && web[b.id]?.f[ci];
         return vs.map((_, vi) => (wf && wf[vi] ? wf[vi] : vi === 0 ? 'p' : '-')).join('');
       });
     }
@@ -137,11 +155,15 @@ for (const tr of TRANSLATIONS) {
   const allJson = JSON.stringify(all);
   fs.writeFileSync(path.join(OUT, `${tr.id}.json`), allJson);
   const sha = crypto.createHash('sha256').update(allJson).digest('hex').slice(0, 16);
-  index.translations.push({ ...tr, file: undefined, cleanup: undefined, borrowLayout: undefined, verses, books: list, sha });
-  console.log(`${tr.id.padEnd(7)} books=${list.length} verses=${verses} empty=${empty}`);
+  // Most translations divide the books the same way, so each different division is stored once.
+  const grid = Object.keys(index.grids).find((g) => same(index.grids[g], list)) ?? tr.id;
+  index.grids[grid] ??= list;
+  index.translations.push({ ...tr, file: undefined, cleanup: undefined, borrowLayout: undefined, verses, grid, sha });
+  console.log(`${tr.id.padEnd(7)} books=${list.length} verses=${verses} empty=${empty} grid=${grid}${notes.length ? `  ${notes.slice(0, 40).join('; ')}` : ''}`);
   const protestantBooks = list.filter((x) => bookMeta.get(x.id).t !== 'DC').length;
-  if (protestantBooks !== 66) throw new Error(`${tr.id}: expected 66 protestant-canon books, got ${protestantBooks}`);
-  if (!tr.catholic && (verses < 31000 || verses > 31110)) throw new Error(`${tr.id}: suspicious verse count ${verses}`);
+  const expected = tr.partial ? 39 : 66;
+  if (protestantBooks !== expected) throw new Error(`${tr.id}: expected ${expected} protestant-canon books, got ${protestantBooks}`);
+  if (!tr.catholic && !tr.partial && (verses < 31000 || verses > 31110)) throw new Error(`${tr.id}: suspicious verse count ${verses}`);
 }
 index.books = BOOKS.filter((b) => bookMeta.has(b.id)).map(({ id, name, abbr, t, group }) => ({ id, name, abbr, t, group }));
 fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify(index));

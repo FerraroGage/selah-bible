@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.3.0 (2026-12-30)
+
+Translations:
+- 25 more, for 36 in all: 10 in English and 15 in other languages, including Chinese, Hindi, Spanish, Arabic, French, Portuguese and Russian.
+- The list is sorted by popularity and has a box to find one by name or language. Library explains the order.
+- Compare shows the most read translations in your language, and you can choose which ones.
+- Arabic reads from right to left, and each language uses letters that suit it.
+
+Search:
+- Works in every language, with or without accents or Arabic vowel marks. Short Chinese words count.
+- Finds "love" and "Jesus" in the Geneva Bible, which spells them "loue" and "Iesus".
+
+Read-aloud:
+- Fixed the voice on Android. It picked "English Australia" for everyone because that comes first in the alphabet. Now it uses your phone's own voice and accent.
+- Verses follow each other without a gap, long verses aren't cut off, and it carries on when the browser loses its place.
+- Each language has its own voice, and choosing one plays a sample.
+
+Also:
+- The Android app is bigger, because every translation is inside it and works offline.
+- Library no longer says every text is public domain; each one shows its license.
+
 ## 0.2.0 (2026-12-25)
 
 Getting around:

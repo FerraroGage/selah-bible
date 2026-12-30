@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Icon } from '../components/Icon.tsx';
 import { toast } from '../components/ui.tsx';
-import { INDEX, loadTranslation } from '../lib/bible.ts';
+import { Credit, TranslationList, describe, licenseOf } from '../components/Translations.tsx';
+import { INDEX, booksOf, langOf, loadTranslation } from '../lib/bible.ts';
 import { setState, useStore } from '../lib/store.ts';
 
 interface PdfEntry { id: string; name: string; file: string; bytes: number; pages: number; sha256: string; verses: number }
@@ -10,9 +11,9 @@ const PDF_BASE = (import.meta.env.VITE_PDF_BASE as string | undefined) || import
 
 // Popular translations that are under copyright. Their publishers don't allow them to be bundled
 // or redistributed as PDFs, so we link to where each publisher lets people read them for free.
-const LICENSED = [
-  { id: 'NIV', name: 'New International Version', by: 'Biblica', url: 'https://www.biblegateway.com/versions/New-International-Version-NIV-Bible/' },
+const LICENSED = [ // best-selling first
   { id: 'ESV', name: 'English Standard Version', by: 'Crossway', url: 'https://www.esv.org/' },
+  { id: 'NIV', name: 'New International Version', by: 'Biblica', url: 'https://www.biblegateway.com/versions/New-International-Version-NIV-Bible/' },
   { id: 'NLT', name: 'New Living Translation', by: 'Tyndale House', url: 'https://www.biblegateway.com/versions/New-Living-Translation-NLT-Bible/' },
   { id: 'NKJV', name: 'New King James Version', by: 'Thomas Nelson', url: 'https://www.biblegateway.com/versions/New-King-James-Version-NKJV-Bible/' },
   { id: 'CSB', name: 'Christian Standard Bible', by: 'Holman', url: 'https://read.csbible.com/' },
@@ -54,25 +55,24 @@ export function Library() {
     <div className="page">
       <header style={{ paddingTop: 28 }}>
         <h1 className="h1">Library</h1>
-        <p className="lede">Eleven complete Bibles, all in the public domain, so they can be read, shared and printed freely.</p>
+        <p className="lede">{INDEX!.translations.length} translations in {new Set(INDEX!.translations.map((t) => langOf(t.id).name)).size} languages, all free to read and share, and all searchable.</p>
       </header>
 
       <section className="section">
         <div className="section-head"><h2 className="h2">Translations</h2></div>
-        <ul className="rows">
-          {INDEX!.translations.map((t) => (
-            <li key={t.id}>
+        <TranslationList current={cur}>
+          {(t) => (
               <div className={'row tr-row' + (t.id === cur ? ' cur' : '')} style={{ alignItems: 'flex-start' }}>
                 <span className="code" style={{ paddingTop: 3 }}>{t.id}</span>
                 <span className="grow">
                   <button style={{ textAlign: 'left', width: '100%' }} onClick={() => setOpen(open === t.id ? null : t.id)} aria-expanded={open === t.id}>
                     <div className="t">{t.name}</div>
-                    <div className="s">{t.style} · {t.year}{t.catholic ? ' · 73 books' : ''}</div>
+                    <div className="s">{describe(t)}</div>
                   </button>
                   {open === t.id && (
                     <div style={{ paddingTop: 8 }}>
                       <p className="muted small" style={{ margin: '0 0 8px' }}>{t.note}</p>
-                      <div className="kv"><span>Verses</span><span>{t.verses.toLocaleString()}</span><span>Books</span><span>{t.books.length}</span><span>Checksum</span><code>{t.sha}</code></div>
+                      <div className="kv"><span>Verses</span><span>{t.verses.toLocaleString()}</span><span>Books</span><span>{booksOf(t.id).length}</span><span>License</span><span>{t.license === 'CC BY-SA 4.0' ? <a className="link" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a> : t.license === 'CC BY 3.0 BR' ? <a className="link" href="https://creativecommons.org/licenses/by/3.0/br/" target="_blank" rel="noreferrer">CC BY 3.0 BR</a> : licenseOf(t.id)}</span>{t.credit && <><span>Credit</span><span><Credit text={t.credit} />{t.source && <>{' '}<a className="link" href={t.source} target="_blank" rel="noreferrer">Source</a></>}</span></>}<span>Checksum</span><code>{t.sha}</code></div>
                     </div>
                   )}
                   <div className="btns" style={{ marginTop: 8 }}>
@@ -83,14 +83,18 @@ export function Library() {
                   </div>
                 </span>
               </div>
-            </li>
-          ))}
-        </ul>
+          )}
+        </TranslationList>
+        <p className="faint small" style={{ marginTop: 16 }}>
+          English is sorted by how often each text was read or downloaded on <a className="link" href="https://ebible.org/metrics/" target="_blank" rel="noreferrer">eBible.org</a> in the year to December 2026.
+          The King James comes first because it’s the only one of these among the <a className="link" href="https://christianbookexpo.com/bestseller/translations.php?id=0225" target="_blank" rel="noreferrer">ten best-selling translations</a> in US stores.
+          The last four aren’t counted there. Other languages are sorted by how many people speak them, with Latin last.
+        </p>
       </section>
 
       <section className="section">
         <div className="section-head"><h2 className="h2">PDF downloads</h2></div>
-        <p className="muted small">Complete, print-ready Bibles typeset from the same verified text as the app. Each file’s page count, verse count and SHA-256 checksum are listed so you can confirm your copy is complete and unaltered.</p>
+        <p className="muted small">Eleven complete, print-ready Bibles typeset from the same verified text as the app. Each file’s page count, verse count and SHA-256 checksum are listed so you can confirm your copy is complete and unaltered.</p>
         {pdfs === null && <p className="faint small">Loading…</p>}
         {pdfs?.length === 0 && <p className="faint small">PDFs are not available in this build.</p>}
         <ul className="rows">
@@ -110,7 +114,7 @@ export function Library() {
       <section className="section">
         <div className="section-head"><h2 className="h2">NIV, ESV, NLT and others</h2></div>
         <p className="muted small">
-          These popular translations are copyrighted. Their publishers don’t allow them to be bundled in other apps or shared as PDFs,
+          Most of these outsell everything above except the King James. They’re copyrighted, and their publishers don’t allow them to be bundled in other apps or shared as PDFs,
           and PDFs of them found online are usually unauthorized copies. You can read them free through the publishers’ own sites:
         </p>
         <ul className="rows">
@@ -127,8 +131,9 @@ export function Library() {
       <section className="section">
         <div className="section-head"><span className="eyebrow">Sources</span></div>
         <p className="faint small">
-          Texts come from public-domain editions maintained by the scrollmapper Bible Databases project and eBible.org’s World English Bible.
-          Each was checked for completeness (31,102 verses in the standard 66-book canon; versions with alternative versification vary slightly) before being included.
+          Texts come from the scrollmapper Bible Databases, eBible.org, Open Bibles, the Bible API and Bible Corps collections; the project’s README lists which came from where.
+          Each was checked for completeness (31,102 verses in the standard 66-book canon; Bibles that follow the Latin and a few others number some verses differently) before being included.
+          The wording is unchanged. Footnotes and editors’ marks were left out, and where a Bible numbers verses in its own way they were moved to the English numbers, so a reference finds the same verse in each.
           Data built {INDEX!.generated}.
         </p>
       </section>

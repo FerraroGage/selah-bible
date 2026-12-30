@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 import type { PassageVerse } from '../lib/bible.ts';
-import { verseKey } from '../lib/bible.ts';
+import { langAttrs, verseKey } from '../lib/bible.ts';
 import { useStore } from '../lib/store.ts';
 
 /** Renders _supplied words_ in italics. */
@@ -11,6 +11,7 @@ function inline(text: string): ReactNode {
 
 interface Props {
   verses: PassageVerse[];
+  tr: string;
   selected?: Set<string>;
   speakingKey?: string | null;
   onVerse?: (key: string, v: PassageVerse) => void;
@@ -18,7 +19,7 @@ interface Props {
   className?: string;
 }
 
-export function Scripture({ verses, selected, speakingKey, onVerse, layout: forced, className = '' }: Props) {
+export function Scripture({ verses, tr, selected, speakingKey, onVerse, layout: forced, className = '' }: Props) {
   const s = useStore((s) => s);
   const layout = forced ?? s.layout;
   const blocks: { poetry: boolean; verses: PassageVerse[] }[] = [];
@@ -54,7 +55,7 @@ export function Scripture({ verses, selected, speakingKey, onVerse, layout: forc
   };
 
   return (
-    <div className={`scripture${font}${layout === 'verse' ? ' verse-mode' : ''}${s.verseNumbers ? '' : ' hide-vn'}${s.justify ? ' justify' : ''} ${className}`}>
+    <div {...langAttrs(tr)} className={`scripture${font}${layout === 'verse' ? ' verse-mode' : ''}${s.verseNumbers ? '' : ' hide-vn'}${s.justify ? ' justify' : ''} ${className}`}>
       {blocks.map((bl, i) => (
         <p key={i} className={bl.poetry ? 'poetry' : undefined}>
           {bl.verses.map((v) => {

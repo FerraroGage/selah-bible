@@ -40,7 +40,7 @@ function MomentBlock({ m, tr }: { m: Moment; tr: string }) {
       <div className="kind">{m.who}</div>
       <h2 className="h2">{m.when}</h2>
       <p className="how">{m.how}</p>
-      {p ? <Scripture verses={p.verses} /> : <Spinner />}
+      {p ? <Scripture verses={p.verses} tr={p.tr} /> : <Spinner />}
       <div className="moment-foot">
         <span className="faint small">{prettyRef(m.verse)} · {p?.tr ?? tr}</span>
         <button className="icon-btn" aria-label={`Listen to ${prettyRef(m.verse)}`} onClick={() => p && listen(p.verses, m.when, p.tr)}><Icon name="speaker" size={20} /></button>

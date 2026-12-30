@@ -1,6 +1,6 @@
 # Selah
 
-A Bible app you can read or listen to, with eleven public-domain translations, 171 stories,
+A Bible app you can read or listen to, with 36 free translations in 15 languages, 171 stories,
 the people who showed strength or courage, and a new verse every morning.
 
 **Open it: https://ferrarogage.github.io/selah-bible/**
@@ -21,22 +21,23 @@ There's also a native Android app with a home-screen widget, but no signed downl
 [build it yourself](#build-the-android-apk). The native iPhone project in `ios/` has never been compiled; see [docs/IOS.md](docs/IOS.md).
 
 ## What's in it
-- The translations are BSB, WEB, KJV, ASV, NHEB, BBE, YLT, Webster, Douay-Rheims (73 books), Geneva 1599 and Reina-Valera 1909. You can compare any verse across all of them.
+- There are 20 English translations, most read first, and 16 in Chinese, Hindi, Spanish, Arabic, French, Portuguese, Russian, German, Vietnamese, Tagalog, Italian, Polish, Dutch and Latin. [docs/TEXTS.md](docs/TEXTS.md) lists them all with their licenses and how the list is sorted.
+- Compare puts a verse side by side in the translations you pick.
 - Stories are tagged by era, people, kind and theme. "Surprise me" opens one at random.
 - Traits lets you pick one, like strength or forgiveness, and shows who in the Bible had it. There are 14 traits and 76 moments, each with the verse where it happens and a link to the whole story.
 - Reading plans run from three weeks in John to the whole Bible in a year, or you can make one from any book.
-- Read-aloud highlights each verse as it goes and scrolls along. You can change the voice, speed and pitch, or set a sleep timer.
-- Search is the box at the top of the Bible tab. It takes a reference (`jn 3:16`, `1 cor 13`), a book, a story or plain words.
+- Read-aloud highlights each verse as it goes and scrolls along. You can pick a voice for each language, change the speed and pitch, or set a sleep timer.
+- Search is the box at the top of the Bible tab. It takes a reference (`jn 3:16`, `1 cor 13`), a book, a story or plain words, in any of the languages and with or without accents.
 - You can change the page, accent color, typeface, spacing, tab bar and opening screen in Settings.
 - Bookmarks, highlights and notes stay on your device. Export them from Saved if you want a backup.
-- Every translation has a print-ready PDF in Library, listed with its page count and SHA-256.
+- Eleven of the translations have a print-ready PDF in Library, listed with its page count and SHA-256.
 
 There's no NIV, ESV or NLT because their publishers don't let other apps bundle the text. Selah links to each publisher's free reader instead.
 
 ## Known problems
 - The Android app has been built but not tried on a real phone.
-- Read-aloud uses the voices on your device, so how good it sounds varies.
-- The Douay-Rheims numbers the Psalms differently, so some passages fall back to another translation and say so.
+- Read-aloud uses the voices on your device, so how good it sounds varies, and a language only works if the device has a voice for it.
+- The Douay-Rheims, CPDV and Vulgate number the Psalms differently, so some passages fall back to another translation and say so.
 
 ## Develop
 ```bash
@@ -44,7 +45,8 @@ npm install
 npm run dev            # http://localhost:5173
 npm run check:content  # verifies every story/trait/daily-verse reference against all texts
 npm run typecheck
-npm run build && npm run preview && npm test   # end-to-end tests
+npm run build && npm run preview   # then, in another window:
+npm test               # search, voices and the whole app in a browser (needs Playwright)
 ```
 The web app needs Node 22 or newer. The Capacitor CLI needs **Node 24+**.
 
@@ -89,6 +91,7 @@ DESIGN.md        design principles and what we deliberately avoid
 ```
 
 ## Licence and credits
-The code is [MIT](LICENSE). The Bible texts in `public/data` are public domain and come from scrollmapper/bible_databases, plus the
-World English Bible via TehShrike/world-english-bible. To rebuild them, run `scripts/fetch-sources.sh`.
+The code is [MIT](LICENSE). The Bible texts in `public/data` are not: most are public domain, five are CC BY-SA 4.0, one is
+CC BY 3.0 BR, and the Lexham English Bible is free to give away but not to sell. [docs/TEXTS.md](docs/TEXTS.md) has the credits and sources.
+To rebuild them, run `scripts/fetch-sources.sh`.
 Literata, Source Serif 4 and Gentium Book Plus (used in the PDFs) keep their own SIL Open Font License.

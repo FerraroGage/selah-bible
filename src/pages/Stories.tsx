@@ -3,7 +3,7 @@ import { Icon } from '../components/Icon.tsx';
 import { Scripture } from '../components/Scripture.tsx';
 import { Seg, Spinner, TopBar, toast } from '../components/ui.tsx';
 import { ERAS, STORIES, type Story, type Theme } from '../content/stories.ts';
-import { getPassage, prettyRef, trInfo, type Passage } from '../lib/bible.ts';
+import { fallbackNote, getPassage, prettyRef, type Passage } from '../lib/bible.ts';
 import { buzz, setState, useStore, type State } from '../lib/store.ts';
 import { go, useRoute } from '../lib/router.ts';
 import { listen } from '../lib/listen.ts';
@@ -168,8 +168,8 @@ export function StoryPage({ id }: { id: string }) {
         </div>
       </header>
       <hr style={{ border: 0, borderTop: '1px solid var(--rule)', margin: '22px 0 8px' }} />
-      {p?.fallbackFrom && <p className="fallback-note">The {trInfo(p.fallbackFrom).name} numbers this passage differently, so it’s shown here in the {trInfo(p.tr).name}.</p>}
-      {p ? <Scripture verses={p.verses} speakingKey={speakingKey} /> : <Spinner />}
+      {p?.fallbackFrom && <p className="fallback-note">{fallbackNote(p.fallbackFrom, p.tr, st.ref)}</p>}
+      {p ? <Scripture verses={p.verses} tr={p.tr} speakingKey={speakingKey} /> : <Spinner />}
       <nav className="chapter-nav" aria-label="More stories">
         {prev ? <a href={`#/stories/${prev.id}`}><Icon name="back" size={18} />{prev.title}</a> : <span />}
         {next ? <a href={`#/stories/${next.id}`} style={{ textAlign: 'right' }}>{next.title}<Icon name="next" size={18} /></a> : <span />}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Icon } from '../components/Icon.tsx';
 import { Sheet, toast } from '../components/ui.tsx';
 import { shareText, verseText } from '../components/VerseActions.tsx';
-import { bookName, getPassage, plain, prettyRef, todayISO, type Passage } from '../lib/bible.ts';
+import { bookName, getPassage, plain, prettyRef, langAttrs, todayISO, type Passage } from '../lib/bible.ts';
 import { setState, streak, updateMark, useStore, type WidgetId } from '../lib/store.ts';
 import { votdRef } from '../lib/native.ts';
 import { listen } from '../lib/listen.ts';
@@ -69,7 +69,7 @@ function VerseOfDay() {
   return (
     <section className="votd" aria-label="Verse of the day">
       <div className="eyebrow">Verse of the day</div>
-      <blockquote style={{ minHeight: 72 }}>{p ? p.verses.map((v) => plain(v.text)).join(' ') : '\u00a0'}</blockquote>
+      <blockquote style={{ minHeight: 72 }} {...(p ? langAttrs(p.tr) : {})}>{p ? p.verses.map((v) => plain(v.text)).join(' ') : '\u00a0'}</blockquote>
       <cite>{prettyRef(ref)} · {p?.tr ?? tr}</cite>
       <div className="actions">
         <button className="icon-btn" aria-label="Listen" onClick={() => p && listen(p.verses, prettyRef(ref), p.tr)}><Icon name="speaker" /></button>
@@ -94,7 +94,7 @@ function Continue() {
       <div className="tile-head"><span className="eyebrow">{pos ? 'Continue reading' : 'Start reading'}</span></div>
       <a href={`#/read/${target.b}/${target.c}`} style={{ textDecoration: 'none' }}>
         <div className="big">{bookName(target.b)} {target.c}</div>
-        <p className="muted serif" style={{ margin: 0, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+        <p className="muted serif" {...(p ? langAttrs(p.tr) : {})} style={{ margin: 0, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
           {p?.verses.map((v) => plain(v.text)).join(' ')}
         </p>
       </a>
@@ -160,7 +160,7 @@ function Pinned() {
     <section className="tile">
       <div className="tile-head"><span className="eyebrow">Pinned</span>
         <button className="icon-btn" aria-label="Unpin" onClick={() => { setState({ pinned: null }); toast('Unpinned', { label: 'Undo', run: () => setState({ pinned }) }); }}><Icon name="close" size={18} /></button></div>
-      <p className="quote">{p?.verses.map((v) => plain(v.text)).join(' ')}</p>
+      <p className="quote" {...(p ? langAttrs(p.tr) : {})}>{p?.verses.map((v) => plain(v.text)).join(' ')}</p>
       <span className="faint small">{prettyRef(pinned)} · {p?.tr ?? tr}</span>
       <p className="faint small" style={{ marginTop: 8 }}>Tap any verse while reading and choose Pin to change this.</p>
     </section>

@@ -21,6 +21,7 @@ function check(label: string, ref: string, strict: string[]) {
   try { spans = parseRef(ref); } catch (e) { return err(`${label}: ${(e as Error).message}`); }
   for (const tr of Object.keys(data)) {
     for (const sp of spans) {
+      if (OWN[tr].includes(sp.b)) continue;
       const bk = data[tr][sp.b];
       if (!bk) { if (strict.includes(tr)) err(`${label}: ${tr} has no book ${sp.b}`); continue; }
       const len = (c: number) => bk.c[c - 1]?.length ?? 0;
@@ -32,7 +33,9 @@ function check(label: string, ref: string, strict: string[]) {
   }
 }
 
-const STRICT = ['BSB', 'WEB', 'KJV', 'ASV', 'NHEB', 'BBE', 'YLT', 'WBT', 'GNV', 'RV1909'];
+// The app shows another translation when one numbers a book its own way or doesn't have it. Everywhere else a reference has to work.
+const STRICT: string[] = index.translations.filter((t: { ownNumbers?: string[]; partial?: string }) => !t.ownNumbers && !t.partial).map((t: { id: string }) => t.id);
+const OWN: Record<string, string[]> = Object.fromEntries(index.translations.map((t: { id: string; ownNumbers?: string[] }) => [t.id, t.ownNumbers ?? []]));
 const ids = new Set<string>();
 for (const s of STORIES) {
   if (ids.has(s.id)) err(`duplicate story id ${s.id}`);

@@ -6,15 +6,26 @@ import { InstallHelp } from '../components/InstallHelp.tsx';
 import { SECTIONS } from '../lib/sections.ts';
 import { Icon } from '../components/Icon.tsx';
 import { buzz, resetPrefs, setState, useStore, type Section } from '../lib/store.ts';
-import { listVoices, ttsAvailable, configure, play, type Voice } from '../lib/tts.ts';
+import { getPassage, langOf, trInfo } from '../lib/bible.ts';
+import { listVoices, ttsAvailable, play, type Voice } from '../lib/tts.ts';
 
 export function Settings() {
   const s = useStore((s) => s);
-  const [voices, setVoices] = useState<Voice[]>([]);
-  useEffect(() => { listVoices('en').then(setVoices).catch(() => setVoices([])); }, []);
-  const preview = () => {
-    configure({ voice: s.voice, rate: s.rate, pitch: s.pitch, lang: 'en-US' });
-    play([{ key: 'preview', label: 'Preview', text: 'The LORD is my shepherd; I shall not want. He makes me lie down in green pastures.' }], 'Voice preview');
+  // the voice belongs to a language, so this follows the translation being read
+  const { lang } = trInfo(s.translation);
+  const language = langOf(s.translation).name;
+  const [voices, setVoices] = useState<Voice[] | null>(null);
+  useEffect(() => { setVoices(null); listVoices(lang).then(setVoices).catch(() => setVoices([])); }, [lang]);
+  const preview = async (voice: string | null = s.voices[lang] ?? null) => {
+    const p = await getPassage('JHN 3:16', s.translation);
+    const spoken = trInfo(p.tr).lang;
+    play([{ key: 'preview', label: 'Preview', text: p.verses[0].text }], 'Voice preview', { voice: spoken === lang ? voice : null, rate: s.rate, pitch: s.pitch, lang: spoken, old: p.tr === 'GNV' });
+  };
+  const choose = (id: string) => {
+    const next = { ...s.voices };
+    if (id) next[lang] = id; else delete next[lang];
+    setState({ voices: next });
+    preview(id || null);
   };
   const native = Capacitor.isNativePlatform();
   const platform = Capacitor.getPlatform();
@@ -57,9 +68,10 @@ export function Settings() {
         {!ttsAvailable ? <p className="muted small">This browser doesn’t support read-aloud.</p> : (
           <>
             <div className="setting">
-              <label htmlFor="voice">Voice</label>
-              <select id="voice" className="field" value={s.voice ?? ''} onChange={(e) => setState({ voice: e.target.value })} style={{ maxWidth: 230 }}>
-                {voices.map((v) => <option key={v.id} value={v.id}>{v.name}{v.quality >= 40 ? ' ★' : ''}</option>)}
+              <label htmlFor="voice">Voice<span className="hint">For {language}, which you’re reading now</span></label>
+              <select id="voice" className="field" value={voices?.some((v) => v.id === s.voices[lang]) ? s.voices[lang] : ''} onChange={(e) => choose(e.target.value)} style={{ maxWidth: 210 }}>
+                <option value="">Automatic</option>
+                {voices?.map((v) => <option key={v.id} value={v.id}>{v.name}{v.quality >= 40 ? ' ★' : ''}{platform === 'android' && !v.local ? ' (online)' : ''}</option>)}
               </select>
             </div>
             <div className="setting">
@@ -71,11 +83,12 @@ export function Settings() {
               <label htmlFor="pitch">Pitch</label>
               <input id="pitch" type="range" min={0.7} max={1.3} step={0.05} value={s.pitch} onChange={(e) => setState({ pitch: +e.target.value })} />
             </div>
-            <div className="setting"><span>Hear a sample</span><button className="btn" onClick={preview}><Icon name="play" size={15} />Preview</button></div>
+            <div className="setting"><span>Hear a sample</span><button className="btn" onClick={() => preview()}><Icon name="play" size={15} />Preview</button></div>
+            {voices?.length === 0 && <p className="small">This device has no {language} voice yet.</p>}
             <p className="faint small">
-              Voices marked ★ are high-quality “natural” voices. {platform === 'ios' || /iPhone|iPad|Mac/.test(navigator.userAgent)
+              Automatic uses the best voice this device has in your accent. Voices marked ★ are high-quality “natural” voices. {platform === 'ios' || /iPhone|iPad|Mac/.test(navigator.userAgent)
                 ? 'On iPhone and iPad you can download better ones under Settings › Accessibility › Spoken Content › Voices; choose an “Enhanced” or “Premium” voice.'
-                : platform === 'android' ? 'On Android, install more voices under Settings › System › Languages › Text-to-speech, using Speech Services by Google.'
+                : platform === 'android' || /Android/.test(navigator.userAgent) ? 'On Android, the voices come from Speech Services by Google. Pick and download better ones in your phone’s Settings: search there for “text-to-speech”.'
                 : 'Microsoft Edge and Chrome include natural online voices; on Apple devices, download Enhanced or Premium voices in Spoken Content settings.'}
             </p>
           </>
@@ -104,7 +117,7 @@ export function Settings() {
 
       <section className="section">
         <div className="section-head"><h2 className="h2">About</h2></div>
-        <p className="muted small">Selah {__VERSION__} · a quiet place to read. All Scripture texts are public domain. Your data never leaves this device. Backups are in Saved.</p>
+        <p className="muted small">Selah {__VERSION__} · a quiet place to read. Every Scripture text here is free to read and share; Library says who made each one. Your data never leaves this device. Backups are in Saved.</p>
         <button className="btn" onClick={() => {
           if (confirm('Put every setting back to how it started? Your saved verses, notes and plans are kept.')) {
             resetPrefs();

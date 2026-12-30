@@ -27,7 +27,132 @@ const swipe = async (p, from, to) => {
   await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 };
 
+// A stand-in speech engine that keeps a queue like a real one. `quirk` makes it misbehave the way some browsers do.
+const withVoices = async (p, voices, quirk = '') => {
+  await p.addInitScript(([voices, quirk]) => {
+    const said = (window.said = []), line = [];
+    let broken = quirk;
+    const next = () => {
+      const u = line[0]; fake.speaking = !!u; if (!u) return;
+      said.push({ text: u.text, lang: u.lang, voice: u.voice?.name ?? null, at: performance.now() }); u.onstart?.();
+      u.timer = setTimeout(() => {
+        line.shift();
+        if (broken === 'loses the ending') { broken = ''; line.length = 0; fake.speaking = false; return; }
+        u.onend?.(); next();
+      }, 250);
+    };
+    const fake = { speaking: false, pending: false, getVoices: () => voices, onvoiceschanged: null, resume() {},
+      speak(u) {
+        if (quirk === 'voice fails' && u.voice) return void setTimeout(() => u.onerror?.({ error: 'voice-unavailable' }), 20);
+        line.push(u); if (line.length === 1) next();
+      },
+      cancel() { clearTimeout(line[0]?.timer); line.splice(0).forEach((u) => u.onerror?.({ error: 'canceled' })); fake.speaking = false; } };
+    window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+    Object.defineProperty(window, 'speechSynthesis', { value: fake, configurable: true });
+  }, [voices, quirk]);
+  await p.reload(); await p.waitForSelector('.page');
+};
+const voice = (name, lang) => ({ name, lang, voiceURI: name, localService: true });
+const ANDROID = [voice('English Australia', 'en_AU'), voice('English United Kingdom', 'en_GB'), voice('English United States', 'en_US'), voice('Spanish Spain', 'es_ES')];
+const use = async (p, id) => { await p.click('.tr-btn'); await p.fill('input[aria-label="Find a translation"]', id); await p.click(`.tr-row:has(.code:text-is("${id}"))`); await p.waitForSelector(`.tr-btn:text-is("${id}")`); };
+
 const steps = {
+  'an American phone reads aloud in an American accent, not the first on its list': async () => {
+    const p = await fresh('#/read/PSA/23'); await withVoices(p, ANDROID);
+    await p.click('button[aria-label="Listen to this chapter"]');
+    await p.waitForFunction(() => window.said.length >= 4);
+    const said = await p.evaluate(() => window.said);
+    expect(said.every((x) => x.lang === 'en-US' && x.voice === null), JSON.stringify(said[0]));
+    expect(said[3].at - said[2].at < 330, `a gap between verses: ${said[3].at - said[2].at} ms`);
+  },
+  'read-aloud uses a voice in the language of the translation, or says there is none': async () => {
+    const p = await fresh('#/read/JHN/3'); await withVoices(p, ANDROID);
+    await use(p, 'VBL'); await p.click('button[aria-label="Listen to this chapter"]');
+    await p.waitForFunction(() => window.said[0]?.lang === 'es-ES');
+    await p.click('button[aria-label="Stop"]');
+    await use(p, 'SYN'); await p.click('button[aria-label="Listen to this chapter"]');
+    await p.waitForSelector('.toast:has-text("no Russian voice")');
+    expect(!(await p.$('.player')), 'player left open');
+  },
+  'read-aloud goes on when the browser loses the end of a verse, or a voice fails': async () => {
+    const p = await fresh('#/read/PSA/23'); await withVoices(p, ANDROID, 'loses the ending');
+    await p.click('button[aria-label="Listen to this chapter"]');
+    await p.waitForFunction(() => window.said.length >= 3, null, { timeout: 9000 });
+    const texts = await p.evaluate(() => window.said.map((x) => x.text));
+    expect(new Set(texts).size === texts.length, 'said something twice');
+    const q = await fresh('#/read/PSA/23'); await withVoices(q, [voice('Zoe (Premium)', 'en-US'), ...ANDROID], 'voice fails');
+    await q.click('button[aria-label="Listen to this chapter"]');
+    await q.waitForSelector('.v.speaking[data-key="PSA.23.2"]');
+  },
+  'a chosen voice is kept for its language and plays a sample': async () => {
+    const p = await fresh('#/settings'); await withVoices(p, ANDROID);
+    await p.selectOption('#voice', 'English United Kingdom');
+    await p.waitForFunction(() => window.said.at(-1)?.voice === 'English United Kingdom');
+    await p.waitForTimeout(300); await p.reload();
+    expect((await p.inputValue('#voice')) === 'English United Kingdom', 'voice forgotten');
+    await p.goto(base + '#/read/PSA/23'); await p.click('button[aria-label="Listen to this chapter"]');
+    await p.waitForFunction(() => window.said.at(-1)?.voice === 'English United Kingdom');
+  },
+  'inside the Android app the phone’s own engine gets the same care': async () => {
+    const p = await fresh('#/read/PSA/23');
+    await p.addInitScript(() => {
+      const said = (window.said = []); let calls = 0, line = Promise.resolve(), gen = 0;
+      const voices = [['English Australia', 'en-AU', 'en-au-x-aua-local'], ['English United States', 'en-US', 'en-us-x-iob-local']].map(([name, lang, voiceURI]) => ({ name, lang, voiceURI, localService: true, default: false }));
+      const speech = {
+        getSupportedVoices: async () => ({ voices: ++calls < 3 ? [] : voices }),  // the engine takes a moment to start
+        speak: (o) => { const g = gen; line = line.then(() => g !== gen ? new Promise(() => {}) : (said.push(o), new Promise((r) => setTimeout(r, 200)))); return line; },
+        stop: async () => { gen++; line = Promise.resolve(); }, addListener: async () => ({ remove() {} }),
+      };
+      const quiet = new Proxy({}, { get: (_, k) => (k === 'then' ? undefined : async () => ({ route: null, remove() {} })) });
+      window.CapacitorCustomPlatform = { name: 'android', plugins: { TextToSpeech: speech, WidgetBridge: quiet, App: quiet, StatusBar: quiet, Share: quiet } };
+    });
+    await p.reload(); await p.waitForSelector('[data-key="PSA.23.1"]'); await p.waitForTimeout(1500);
+    await p.click('button[aria-label="Listen to this chapter"]');
+    await p.waitForSelector('.v.speaking[data-key="PSA.23.3"]');
+    const said = await p.evaluate(() => window.said);
+    expect(said.every((x) => x.lang === 'en-US' && x.voice === undefined), JSON.stringify(said[0]));
+    expect(said[0].queueStrategy === 0 && said[1].queueStrategy === 1, 'verses are not queued');
+  },
+  'every translation opens, in its own language and direction': async () => {
+    const p = await fresh('#/read/PSA/23');
+    const all = await p.evaluate(() => fetch('data/index.json').then((r) => r.json()).then((i) => i.translations.map((t) => [t.id, t.lang, i.languages[t.lang].dir ?? 'ltr'])));
+    expect(all.length === 36, `${all.length} translations`);
+    for (const [id, lang, dir] of all) {
+      await use(p, id); await p.waitForSelector(`.scripture[lang="${lang}"][dir="${dir}"] .v`);
+      expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${id} is wider than the screen`);
+    }
+  },
+  'the list is sorted by popularity and can be searched by language': async () => {
+    const p = await fresh('#/read/JHN/3'); await p.click('.tr-btn');
+    const ids = await p.locator('.tr-row .code').allTextContents();
+    expect(ids.slice(0, 5).join() === 'KJV,WEB,ASV,BSB,WMB' && ids[20] === 'CUVS', ids.join());
+    await p.fill('input[aria-label="Find a translation"]', 'spanish');
+    expect((await p.locator('.tr-row .code').allTextContents()).join() === 'RV1909,VBL', 'Spanish not found');
+    await p.fill('input[aria-label="Find a translation"]', 'niv'); await p.waitForSelector('text=It’s copyrighted');
+  },
+  'search works in Chinese, Arabic, Russian, Hindi and unaccented Vietnamese': async () => {
+    const p = await fresh('#/read/JHN/3');
+    for (const [id, q] of [['CUVS', '神爱世人'], ['CUVS', '爱'], ['SVD', 'أحب الله'], ['SYN', 'возлюбил Бог'], ['HULB', 'प्रेम'], ['VIE', 'yeu thuong'], ['GNV', 'love']]) {
+      await use(p, id); await p.fill('.reader-search input', q); await p.waitForSelector('.hit mark', { timeout: 9000 }).catch(() => { throw new Error(`${id} ${q}`); });
+      await p.click('button[aria-label="Clear search"]');
+    }
+  },
+  'compare shows the most read ones, and the choice is kept': async () => {
+    const p = await fresh('#/read/JHN/3');
+    const open = async () => { await p.click('[data-key="JHN.3.16"]'); await p.click('.verse-panel button:has-text("Compare")'); };
+    await open(); await p.waitForFunction(() => document.querySelectorAll('.compare-text').length === 6);
+    await p.click('button:has-text("Choose translations")'); await p.click('.tr-row:has(.code:text-is("YLT"))'); await p.click('.tr-row:has(.code:text-is("SVD"))');
+    await p.click('button:has-text("Compare 8")'); await p.waitForSelector('.compare-text[dir="rtl"]');
+    await p.waitForTimeout(300); await p.reload(); await open(); await p.waitForSelector('.passage:has-text("Young’s Literal")');
+  },
+  'a Bible without a New Testament says so and still shows saved verses': async () => {
+    const p = await fresh('#/read/JHN/3');
+    await p.click('[data-key="JHN.3.16"]'); await p.click('.verse-panel button:has-text("Save")');
+    await use(p, 'JPS'); await p.waitForSelector('text=John isn’t in the JPS'); await p.waitForSelector('text=has the Old Testament only');
+    await tab(p, 'Saved'); await p.waitForSelector('.hit:has-text("For God so loved")');
+    await p.goto(base + '#/stories/shepherd'); await p.waitForSelector('.scripture .v');
+    await p.goto(base + '#/today'); await p.waitForFunction(() => document.querySelector('.votd blockquote').textContent.trim().length > 10);
+  },
   'going back returns to the same place in a list': async () => {
     const p = await fresh('#/stories');
     await p.waitForSelector('.story-row');
@@ -168,7 +293,7 @@ const steps = {
   },
 };
 await Promise.all(Object.entries(steps).map(async ([name, fn], i) => {
-  await new Promise((r) => setTimeout(r, Math.floor(i / 4) * 2500)); // four at a time keeps timings honest
+  await new Promise((r) => setTimeout(r, Math.floor(i / 4) * 3500)); // four at a time keeps timings honest
   try { await fn(); console.log('✓', name); } catch (e) { failed++; console.log('✗', name, '—', e.message.split('\n')[0]); }
 }));
 console.log(errors.length ? 'page errors:\n' + [...new Set(errors)].join('\n') : 'no page errors');

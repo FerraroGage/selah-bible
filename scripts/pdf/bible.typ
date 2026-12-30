@@ -45,7 +45,7 @@
   #v(1fr)
   #align(center, text(size: 8.5pt, fill: muted)[
     #if es [Texto de dominio público.] else [This text is in the public domain.]
-    #info.verses verses · #info.books.len() books · text checksum #info.sha \
+    #info.verses verses · #data.len() books · text checksum #info.sha \
     Typeset by Selah from its verified source text. Free to copy, print and share.
   ])
 ]

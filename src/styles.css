@@ -209,7 +209,7 @@ textarea.field { min-height: 110px; resize: vertical; font-family: var(--serif);
 
 .scripture {
   font-family: var(--serif); font-size: var(--text-size); line-height: var(--text-leading);
-  max-width: var(--measure); margin: 0 auto; padding: 8px 0 24px; hyphens: auto; -webkit-hyphens: auto;
+  max-width: var(--measure); margin: 0 auto; padding: 8px 0 24px; text-align: start; hyphens: auto; -webkit-hyphens: auto;
   font-variant-numeric: oldstyle-nums; text-wrap: pretty;
 }
 .scripture.f-source { font-family: 'Source Serif 4 Variable', Georgia, serif; }
@@ -233,9 +233,9 @@ article { transition: transform .18s ease-out; touch-action: pan-y pinch-zoom; }
 .chapter-num { display: block; text-align: center; font: 300 64px/1 var(--serif); color: var(--ink); margin: 10px 0 18px; font-variant-numeric: lining-nums; }
 .psalm-heading { font-style: italic; color: var(--ink-2); font-size: .88em; text-align: center; margin: -4px 0 16px; }
 .scripture p { margin: 0 0 .85em; }
-.scripture p.poetry { margin: 0 0 .7em; padding-left: 1.6em; }
-.scripture p.poetry .line { display: block; text-indent: -1.6em; padding-left: 1.6em; }
-.scripture p.poetry .line + .line { padding-left: 2.6em; }
+.scripture p.poetry { margin: 0 0 .7em; padding-inline-start: 1.6em; }
+.scripture p.poetry .line { display: block; text-indent: -1.6em; padding-inline-start: 1.6em; }
+.scripture p.poetry .line + .line { padding-inline-start: 2.6em; }
 .scripture.verse-mode p { margin-bottom: .45em; }
 .v { border-radius: 3px; cursor: pointer; transition: background .15s; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .v:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
@@ -255,6 +255,16 @@ article { transition: transform .18s ease-out; touch-action: pan-y pinch-zoom; }
 .chapter-nav { display: flex; justify-content: space-between; gap: 12px; max-width: var(--measure); margin: 8px auto 0; padding: 20px 0; border-top: 1px solid var(--rule); }
 .chapter-nav a { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); text-decoration: none; font-size: 15px; min-height: 44px; }
 .fallback-note { font-size: 13px; color: var(--ink-2); border-left: 2px solid var(--rule); padding: 2px 0 2px 12px; margin: 8px 0 18px; font-family: var(--ui); }
+
+/* Scripts the bundled typefaces don't cover use the device's own book faces, sized and spaced for them. */
+.scripture:lang(ar) { font-family: 'Noto Naskh Arabic', 'Geeza Pro', 'Traditional Arabic', serif; font-size: calc(var(--text-size) * 1.18); line-height: calc(var(--text-leading) * 1.2); }
+.scripture:lang(hi) { font-family: 'Noto Serif Devanagari', 'Kohinoor Devanagari', 'Nirmala UI', serif; line-height: calc(var(--text-leading) * 1.08); }
+.scripture:lang(zh-Hans) { font-family: 'Songti SC', 'Noto Serif CJK SC', 'Noto Serif SC', 'Microsoft YaHei', serif; }
+.scripture:lang(zh-Hant) { font-family: 'Songti TC', 'Noto Serif CJK TC', 'Noto Serif TC', 'Microsoft JhengHei', serif; }
+.scripture:lang(zh), .scripture:lang(hi), .scripture:lang(ar) { font-variant-numeric: normal; }
+.scripture:lang(zh) em, .scripture:lang(hi) em, .scripture:lang(ar) em { font-style: normal; color: var(--ink-2); }
+.compare-text { margin: 6px 0 4px; font-size: 17px; line-height: 1.55; }
+.compare-text:lang(ar), .hit .txt:lang(ar) { font-size: 20px; line-height: 1.8; }
 
 /* ---------- Sheets ---------- */
 .scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 50; animation: fade .18s ease-out; }
@@ -360,7 +370,9 @@ article { transition: transform .18s ease-out; touch-action: pan-y pinch-zoom; }
 .hit mark { background: var(--hl-gold); color: inherit; border-radius: 2px; padding: 0 1px; }
 
 /* ---------- Library ---------- */
-.tr-row .code { font: 600 12px/1 var(--ui); letter-spacing: .06em; width: 52px; flex: none; color: var(--ink-2); }
+.tr-group { margin-top: 18px; }
+.tr-group-head { display: flex; justify-content: space-between; align-items: baseline; }
+.tr-row .code { font: 600 12px/1 var(--ui); letter-spacing: .04em; width: 56px; flex: none; color: var(--ink-2); }
 .tr-row.cur .code { color: var(--accent); }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; color: var(--ink-2); }
 .kv code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
