@@ -6,7 +6,7 @@ import { TextToSpeech } from '@capacitor-community/text-to-speech';
 import { useSyncExternalStore } from 'react';
 import { toast } from '../components/ui.tsx';
 import { INDEX } from './bible.ts';
-import { autoVoice, breaths, rank, speakable, speechTag, type RawVoice, type Voice } from './speech.ts';
+import { READS_LIKE, autoVoice, breaths, rank, speakable, speechTag, type RawVoice, type Voice } from './speech.ts';
 
 export type { Voice } from './speech.ts';
 export interface Track { key: string; label: string; text: string }
@@ -76,8 +76,7 @@ function speaker(): Speaker | null {
     const near = voices.find((x) => x.lang.replace(/_/g, '-').toLowerCase() === tag.toLowerCase()) ?? voices[0];
     return { tag: near ? near.lang.replace(/_/g, '-') : tag, id: null };
   };
-  // few devices have a Latin voice; an Italian one reads it the way the Church does
-  return pick(opts.lang) ?? (opts.lang === 'la' ? pick('it') : null);
+  return pick(opts.lang) ?? (READS_LIKE[opts.lang] ? pick(READS_LIKE[opts.lang]) : null);
 }
 
 // Chrome can lose an utterance that nothing refers to any more, and then never says that it ended.

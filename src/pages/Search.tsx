@@ -58,7 +58,7 @@ export function SearchResults({ q, tr, data }: { q: string; tr: string; data: Tr
         <section className="section" style={{ marginTop: 20 }}>
           <div className="section-head"><span className="eyebrow">Books</span></div>
           <ul className="rows">{bookHits.map((b) => (
-            <li key={b.id}><a className="row" href={`#/read/${b.id}/1`}><span className="grow t">{b.name}</span><span className="r">{b.chapters} ch.</span></a></li>
+            <li key={b.id}><a className="row" href={`#/read/${b.id}/${b.nums[0]}`}><span className="grow t">{b.name}</span><span className="r">{b.nums.length} ch.</span></a></li>
           ))}</ul>
         </section>
       )}

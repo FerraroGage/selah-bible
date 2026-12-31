@@ -123,25 +123,56 @@ const steps = {
     expect(said[0].queueStrategy === 0 && said[1].queueStrategy === 1, 'verses are not queued');
   },
   'every translation opens, in its own language and direction': async () => {
-    const p = await fresh('#/read/PSA/23');
-    const all = await p.evaluate(() => fetch('data/index.json').then((r) => r.json()).then((i) => i.translations.map((t) => [t.id, t.lang, i.languages[t.lang].dir ?? 'ltr'])));
-    expect(all.length === 36, `${all.length} translations`);
-    for (const [id, lang, dir] of all) {
-      await use(p, id); await p.waitForSelector(`.scripture[lang="${lang}"][dir="${dir}"] .v`);
-      expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${id} is wider than the screen`);
-    }
+    const p = await fresh('#/read/JHN/3');
+    const all = await p.evaluate(() => fetch('data/index.json').then((r) => r.json()).then((i) => i.translations.map((t) => [t.id, t.lang, i.languages[t.lang].dir ?? 'ltr', t.partial?.startsWith('Old')])));
+    expect(all.length === 128, `${all.length} translations`);
+    // four readers share the work
+    await Promise.all([p, ...await Promise.all([1, 2, 3].map(() => fresh('#/read/JHN/3')))].map(async (page, n) => {
+      for (const [id, lang, dir, old] of all.filter((_, i) => i % 4 === n)) {
+        await use(page, id);
+        if (old) { await page.waitForSelector(`text=John isn’t in the ${id}`); await page.evaluate(() => { location.hash = '#/read/PSA/22'; }); }
+        await page.waitForSelector(`.scripture[lang="${lang}"][dir="${dir}"] .v`, { timeout: 15000 }).catch(() => { throw new Error(`${id} didn’t open`); });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${id} is wider than the screen`);
+        if (old) await page.evaluate(() => { location.hash = '#/read/JHN/3'; });
+      }
+    }));
   },
   'the list is sorted by popularity and can be searched by language': async () => {
     const p = await fresh('#/read/JHN/3'); await p.click('.tr-btn');
     const ids = await p.locator('.tr-row .code').allTextContents();
-    expect(ids.slice(0, 5).join() === 'KJV,WEB,ASV,BSB,WMB' && ids[20] === 'CUVS', ids.join());
+    expect(ids.slice(0, 5).join() === 'KJV,WEB,KJVA,ASV,WEBBE' && ids[32] === 'CUVS', ids.join());
     await p.fill('input[aria-label="Find a translation"]', 'spanish');
-    expect((await p.locator('.tr-row .code').allTextContents()).join() === 'RV1909,VBL', 'Spanish not found');
+    expect((await p.locator('.tr-row .code').allTextContents()).join() === 'RV1909,BES,VBL,PDDPT,RV1865', 'Spanish not found');
     await p.fill('input[aria-label="Find a translation"]', 'niv'); await p.waitForSelector('text=It’s copyrighted');
+  },
+  'buttons find a kind of Bible, and a person’s own language comes first': async () => {
+    const p = await fresh('#/read/JHN/3'); await p.click('.tr-btn');
+    await p.click('.kinds button:text-is("Orthodox")'); await p.waitForSelector('.tr-row .code:text-is("LXXE")');
+    const ids = await p.locator('.tr-row .code').allTextContents();
+    expect(ids.includes('CSL') && ids.includes('SYN') && !ids.includes('KJV'), ids.join());
+    await p.fill('input[aria-label="Find a translation"]', 'greek'); await p.waitForSelector('.tr-row .code:text-is("LXX")');
+    await p.click('.kinds button:text-is("All")'); await p.fill('input[aria-label="Find a translation"]', '');
+    await p.waitForSelector('.tr-group-head:has-text("English")');
+    const ctx = await b.newContext({ ...pw.devices['iPhone 15'], locale: 'sw-KE' }), q = await ctx.newPage();
+    await q.goto(base + '#/read/JHN/3'); await q.click('.tr-btn'); await q.waitForSelector('.tr-group-head:has-text("Your language")');
+    expect((await q.locator('.tr-row .code').first().textContent()) === 'NENO', 'Swahili isn’t first');
+  },
+  'verses printed as one are numbered together and found by any of their numbers': async () => {
+    const p = await fresh('#/read/GEN/2?v=17'); await use(p, 'T4T');
+    await p.waitForSelector('.vn:text-is("16–17")');
+    await p.goto(base + '#/read/GEN/1'); await p.waitForSelector('[data-key="GEN.1.1"]'); await p.goto(base + '#/read/GEN/2?v=17');
+    await p.waitForSelector('.v.sel[data-key="GEN.2.16"]'); await p.waitForSelector('.verse-panel strong:text-is("Genesis 2:16–17")');
+  },
+  'the books only some Bibles have open at their first chapter, and others say so': async () => {
+    const p = await fresh('#/read/JHN/3'); await use(p, 'KJVA');
+    await p.click('.ref-btn'); await p.click('.seg button:text-is("Old Testament")'); await p.click('.book-list button:has-text("Greek Esther")');
+    await p.waitForSelector('.chapter-grid button:text-is("10")'); expect((await p.locator('.chapter-grid button').count()) === 7, 'wrong chapters');
+    await p.click('.chapter-grid button:text-is("11")'); await p.waitForSelector('[data-key="ESG.11.1"]');
+    await use(p, 'BSB'); await p.waitForSelector('text=one of the books that Catholic or Orthodox Bibles add');
   },
   'search works in Chinese, Arabic, Russian, Hindi and unaccented Vietnamese': async () => {
     const p = await fresh('#/read/JHN/3');
-    for (const [id, q] of [['CUVS', '神爱世人'], ['CUVS', '爱'], ['SVD', 'أحب الله'], ['SYN', 'возлюбил Бог'], ['HULB', 'प्रेम'], ['VIE', 'yeu thuong'], ['GNV', 'love']]) {
+    for (const [id, q] of [['CUVS', '神爱世人'], ['CUVS', '爱'], ['SVD', 'أحب الله'], ['SYN', 'возлюбил Бог'], ['HULB', 'प्रेम'], ['VIE', 'yeu thuong'], ['GNV', 'love'], ['BUNGO', '世を愛'], ['HEBM', 'אהב'], ['IRVTAM', 'தேவன்'], ['PCB', 'خدا'], ['SBLG', 'ηγαπησεν']]) {
       await use(p, id); await p.fill('.reader-search input', q); await p.waitForSelector('.hit mark', { timeout: 9000 }).catch(() => { throw new Error(`${id} ${q}`); });
       await p.click('button[aria-label="Clear search"]');
     }

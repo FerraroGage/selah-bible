@@ -5,7 +5,7 @@ import { Scripture } from '../components/Scripture.tsx';
 import { Sheet, Spinner, toast } from '../components/ui.tsx';
 import { TextSettings } from '../components/TextSettings.tsx';
 import { VerseActions } from '../components/VerseActions.tsx';
-import { INDEX, booksOf, bookName, langAttrs, loadTranslation, todayISO, trInfo, type PassageVerse, type TranslationData } from '../lib/bible.ts';
+import { INDEX, bookById, booksOf, bookName, chapterVerses, langAttrs, loadTranslation, todayISO, trInfo, type PassageVerse, type TranslationData } from '../lib/bible.ts';
 import { buzz, getState, setState, useStore } from '../lib/store.ts';
 import { cameBack } from '../lib/nav.ts';
 import { chapterLabel, markChapter } from '../lib/plans.ts';
@@ -58,14 +58,11 @@ export function Read() {
   useEffect(() => { setData(null); setError(null); loadTranslation(tr).then(setData, (e) => setError(String(e.message || e))); }, [tr]);
 
   const book = data?.[b];
-  const missing = data && (!book || !book.c[c - 1]);
   const books = useMemo(() => (INDEX ? booksOf(tr) : []), [tr]);
   const bi = books.findIndex((x) => x.id === b);
 
-  const verses: PassageVerse[] = useMemo(() => {
-    if (!book?.c[c - 1]) return [];
-    return book.c[c - 1].map((text, i) => ({ b, c, v: i + 1, text, flag: book.f[c - 1]?.[i] ?? '-' })).filter((v) => v.text);
-  }, [book, b, c]);
+  const verses: PassageVerse[] = useMemo(() => chapterVerses(book, b, c), [book, b, c]);
+  const missing = data && !verses.length;
 
   // remember place and the day's reading
   useEffect(() => {
@@ -75,15 +72,18 @@ export function Read() {
     setSel(new Set());
     if (focus && !cameBack()) {
       requestAnimationFrame(() => {
-        const el = document.querySelector(`[data-key="${b}.${c}.${focus}"]`);
-        el?.scrollIntoView({ block: 'center' });
-        setSel(new Set([`${b}.${c}.${focus}`]));
+        const v = verses.find((x) => (x.to ?? x.v) >= +focus);  // it may be printed with the one before
+        if (!v || v.v > +focus) return;
+        document.querySelector(`[data-key="${b}.${c}.${v.v}"]`)?.scrollIntoView({ block: 'center' });
+        setSel(new Set([`${b}.${c}.${v.v}`]));
       });
     }
   }, [verses, b, c, focus, searching]);
 
-  const prev = bi < 0 ? null : c > 1 ? { b, c: c - 1 } : bi > 0 ? { b: books[bi - 1].id, c: books[bi - 1].chapters } : null;
-  const next = bi < 0 ? null : c < books[bi].chapters ? { b, c: c + 1 } : bi < books.length - 1 ? { b: books[bi + 1].id, c: 1 } : null;
+  const nums = books[bi]?.nums ?? [];
+  const before = nums.filter((n) => n < c).at(-1), after = nums.find((n) => n > c);
+  const prev = bi < 0 ? null : before ? { b, c: before } : bi > 0 ? { b: books[bi - 1].id, c: books[bi - 1].nums.at(-1)! } : null;
+  const next = bi < 0 ? null : after ? { b, c: after } : bi < books.length - 1 ? { b: books[bi + 1].id, c: books[bi + 1].nums[0] } : null;
   const href = (x: { b: string; c: number }) => `#/read/${x.b}/${x.c}`;
 
   useEffect(() => {
@@ -226,7 +226,9 @@ export function Read() {
 
       {error && <div className="empty"><div className="serif">Couldn’t load this translation</div><p>{error}. Check your connection, or download it for offline use in Library.</p></div>}
       {!data && !error && <Spinner />}
-      {missing && <div className="empty"><Picture name="tailpiece" className="tailpiece" /><div className="serif">{bookName(b)} isn’t in the {tr}</div><p>{trInfo(tr).partial ? `The ${trInfo(tr).name} has the ${trInfo(tr).partial!.replace(' only', '')} only.` : 'Try another translation.'}</p>
+      {missing && <div className="empty"><Picture name="tailpiece" className="tailpiece" /><div className="serif">{bi < 0 ? bookName(b) : title} isn’t in the {tr}</div><p>{bi >= 0 ? <>This Bible divides {bookName(b)} differently. <a className="link" href={href({ b, c: nums.reduce((a, n) => (Math.abs(n - c) < Math.abs(a - c) ? n : a), nums[0]) })}>Go to the nearest chapter</a>, or choose another translation.</>
+        : trInfo(tr).partial && bookById(b).t === (trInfo(tr).partial!.startsWith('Old') ? 'NT' : 'OT') ? `The ${trInfo(tr).name} has the ${trInfo(tr).partial!.replace(' only', '')} only.`
+        : bookById(b).t === 'DC' ? 'It’s one of the books that Catholic or Orthodox Bibles add. The buttons above the list of translations show those.' : 'Try another translation.'}</p>
         <button className="btn" onClick={() => setPicker('tr')}>Choose another</button></div>}
       {verses.length > 0 && (
         <article ref={page} key={`${b}.${c}`} className={turn && `turn-${turn}`} {...touch}>
@@ -282,7 +284,7 @@ export function BookPicker({ current, tr, onClose }: { current: { b: string; c: 
         <>
           <button className="btn quiet" style={{ marginLeft: -10 }} onClick={() => setOpen(null)}><Icon name="back" size={18} />All books</button>
           <div className="chapter-grid">
-            {Array.from({ length: picked.chapters }, (_, i) => (
+            {picked.nums.map((n) => n - 1).map((i) => (
               <button key={i} className={[picked.id === current.b && i + 1 === current.c && 'cur', read[`${picked.id}.${i + 1}`] && 'read'].filter(Boolean).join(' ')}
                 aria-label={`Chapter ${i + 1}${read[`${picked.id}.${i + 1}`] ? ', read' : ''}`}
                 onClick={() => { go(`/read/${picked.id}/${i + 1}`); onClose(); }}>{i + 1}</button>
@@ -308,7 +310,7 @@ export function BookPicker({ current, tr, onClose }: { current: { b: string; c: 
               <div className="eyebrow">{g}</div>
               <div className="book-list">
                 {books.filter((x) => x.group === g).map((x) => (
-                  <button key={x.id} className={x.id === current.b ? 'cur' : ''} onClick={() => (x.chapters === 1 ? (go(`/read/${x.id}/1`), onClose()) : setOpen(x.id))}>{x.name}{readIn(x.id) > 0 && <span className="faint small">{readIn(x.id)}/{x.chapters}</span>}</button>
+                  <button key={x.id} className={x.id === current.b ? 'cur' : ''} onClick={() => (x.nums.length === 1 ? (go(`/read/${x.id}/${x.nums[0]}`), onClose()) : setOpen(x.id))}>{x.name}{readIn(x.id) > 0 && <span className="faint small">{readIn(x.id)}/{x.nums.length}</span>}</button>
                 ))}
               </div>
             </div>

@@ -4,13 +4,18 @@ export interface RawVoice { name: string; lang: string; localService: boolean; v
 export interface Voice { id: string; name: string; lang: string; quality: number; local: boolean }
 
 /** Speech engines name languages in several ways: "en-US", "en_US", "eng-x-lvariant-f00". */
-const THREE: Record<string, string> = { eng: 'en', cmn: 'zh', zho: 'zh', chi: 'zh', hin: 'hi', spa: 'es', ara: 'ar', fra: 'fr', fre: 'fr', por: 'pt', rus: 'ru', deu: 'de', ger: 'de', vie: 'vi', fil: 'tl', tgl: 'tl', ita: 'it', pol: 'pl', nld: 'nl', dut: 'nl', lat: 'la' };
+const THREE: Record<string, string> = { eng: 'en', cmn: 'zh', zho: 'zh', chi: 'zh', hin: 'hi', spa: 'es', ara: 'ar', fra: 'fr', fre: 'fr', por: 'pt', rus: 'ru', deu: 'de', ger: 'de', vie: 'vi', fil: 'tl', tgl: 'tl', ita: 'it', pol: 'pl', nld: 'nl', dut: 'nl', lat: 'la', ben: 'bn', ind: 'id', in: 'id', urd: 'ur', jpn: 'ja', mar: 'mr', tel: 'te', swa: 'sw', tam: 'ta', fas: 'fa', per: 'fa', guj: 'gu', kan: 'kn', mya: 'my', ori: 'or', ukr: 'uk', mal: 'ml', nep: 'ne', pan: 'pa', ron: 'ro', asm: 'as',
+  ell: 'el', swe: 'sv', hun: 'hu', ces: 'cs', srp: 'sr', heb: 'he', iw: 'he', dan: 'da', fin: 'fi', nor: 'no', nob: 'no', nb: 'no', slv: 'sl', lav: 'lv', isl: 'is', hrv: 'hr' };
 export function tagOf(lang: string) {
   const [a, ...rest] = lang.replace(/_/g, '-').toLowerCase().split('-');
   return { base: THREE[a] ?? a, rest, region: rest.find((x) => /^([a-z]{2}|\d{3})$/.test(x)) };
 }
 
-const DEFAULT_REGION: Record<string, string> = { en: 'en-US', 'zh-Hans': 'zh-CN', 'zh-Hant': 'zh-TW', hi: 'hi-IN', es: 'es-ES', ar: 'ar-SA', fr: 'fr-FR', pt: 'pt-BR', ru: 'ru-RU', de: 'de-DE', vi: 'vi-VN', tl: 'fil-PH', it: 'it-IT', pl: 'pl-PL', nl: 'nl-NL', la: 'la' };
+const DEFAULT_REGION: Record<string, string> = { en: 'en-US', 'zh-Hans': 'zh-CN', 'zh-Hant': 'zh-TW', hi: 'hi-IN', es: 'es-ES', ar: 'ar-SA', fr: 'fr-FR', pt: 'pt-BR', ru: 'ru-RU', de: 'de-DE', vi: 'vi-VN', tl: 'fil-PH', it: 'it-IT', pl: 'pl-PL', nl: 'nl-NL', la: 'la',
+  bn: 'bn-BD', id: 'id-ID', ur: 'ur-PK', 'ur-Deva': 'hi-IN', ja: 'ja-JP', mr: 'mr-IN', te: 'te-IN', sw: 'sw-KE', ta: 'ta-IN', fa: 'fa-IR', gu: 'gu-IN', kn: 'kn-IN', my: 'my-MM', or: 'or-IN', uk: 'uk-UA', ml: 'ml-IN', ne: 'ne-NP', pa: 'pa-IN', ro: 'ro-RO', as: 'as-IN',
+  el: 'el-GR', sv: 'sv-SE', hu: 'hu-HU', cs: 'cs-CZ', sr: 'sr-RS', 'sr-Latn': 'sr-RS', he: 'he-IL', da: 'da-DK', fi: 'fi-FI', no: 'nb-NO', sl: 'sl-SI', lv: 'lv-LV', is: 'is-IS' };
+/** Who else can read it. Few devices have a Latin voice, and an Italian one reads it the way the Church does; a modern Hebrew or Greek voice reads the ancient one. */
+export const READS_LIKE: Record<string, string> = { la: 'it', hbo: 'he', grc: 'el', cu: 'ru', 'ur-Deva': 'hi', 'sr-Latn': 'hr' };
 
 /** The accent to read a translation's language in: the person's own if their device says so ("en-GB"), otherwise a common one. */
 export function speechTag(lang: string, device: readonly string[]) {
@@ -39,7 +44,7 @@ export function score(name: string, local: boolean) {
 /** The voices that can read a language, best first. Voices with the person's own accent come before others that sound as good. */
 export function rank(raw: RawVoice[], lang: string, tag: string): Voice[] {
   const want = tagOf(tag);
-  const base = lang.split('-')[0];
+  const base = lang === 'ur-Deva' ? 'hi' : lang.split('-')[0];
   const fits = raw.filter((v) => {
     const t = tagOf(v.lang);
     if (t.base !== base) return false;

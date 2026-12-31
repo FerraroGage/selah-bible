@@ -3,8 +3,8 @@ import { Capacitor } from '@capacitor/core';
 import { Garland } from '../components/Art.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { toast } from '../components/ui.tsx';
-import { Credit, TranslationList, describe, licenseOf } from '../components/Translations.tsx';
-import { INDEX, booksOf, langOf, loadTranslation } from '../lib/bible.ts';
+import { Credit, License, TranslationList, describe } from '../components/Translations.tsx';
+import { INDEX, addressOf, booksOf, langOf, loadTranslation } from '../lib/bible.ts';
 import { setState, useStore } from '../lib/store.ts';
 
 interface PdfEntry { id: string; name: string; file: string; bytes: number; pages: number; sha256: string; verses: number }
@@ -33,13 +33,15 @@ export function Library() {
 
   useEffect(() => {
     fetch(PDF_BASE + 'manifest.json').then((r) => (r.ok ? r.json() : [])).then(setPdfs).catch(() => setPdfs([]));
-    if (Capacitor.isNativePlatform()) setOffline(Object.fromEntries(INDEX!.translations.map((t) => [t.id, true])));
-    else if ('caches' in window) {
+    const inside = Capacitor.isNativePlatform() ? Object.fromEntries(INDEX!.translations.filter((t) => !t.away).map((t) => [t.id, true])) : {};
+    setOffline(inside);
+    if ('caches' in window) {
       caches.keys().then(async (names) => {
-        const got: Record<string, boolean> = {};
+        const got: Record<string, boolean> = { ...inside };
         for (const n of names) {
           const c = await caches.open(n);
-          for (const t of INDEX!.translations) if (await c.match(new URL(`data/${t.id}.json`, location.href.split('#')[0]).href, { ignoreSearch: true })) got[t.id] = true;
+          const has = new Set((await c.keys()).map((r) => r.url.split('?')[0]));
+          for (const t of INDEX!.translations) if (has.has(addressOf(t.id))) got[t.id] = true;
         }
         setOffline(got);
       });
@@ -47,9 +49,11 @@ export function Library() {
   }, []);
 
   const download = async (id: string) => {
-    await loadTranslation(id);
-    setOffline((o) => ({ ...o, [id]: true }));
-    toast(`${id} is ready to read offline`);
+    try {
+      await loadTranslation(id);
+      setOffline((o) => ({ ...o, [id]: true }));
+      toast(`${id} is ready to read offline`);
+    } catch { toast(`Couldn’t download the ${id}. Check your connection.`); }
   };
 
   return (
@@ -62,6 +66,7 @@ export function Library() {
 
       <section className="section">
         <div className="section-head"><h2 className="h2">Translations</h2></div>
+        {INDEX!.translations.some((t) => t.away) && <p className="muted small">{INDEX!.translations.filter((t) => !t.away).length} are inside the app. The others need the internet the first time you open them, then stay on your phone.</p>}
         <TranslationList current={cur}>
           {(t) => (
               <div className={'row tr-row' + (t.id === cur ? ' cur' : '')} style={{ alignItems: 'flex-start' }}>
@@ -74,7 +79,7 @@ export function Library() {
                   {open === t.id && (
                     <div style={{ paddingTop: 8 }}>
                       <p className="muted small" style={{ margin: '0 0 8px' }}>{t.note}</p>
-                      <div className="kv"><span>Verses</span><span>{t.verses.toLocaleString()}</span><span>Books</span><span>{booksOf(t.id).length}</span><span>License</span><span>{t.license === 'CC BY-SA 4.0' ? <a className="link" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a> : t.license === 'CC BY 3.0 BR' ? <a className="link" href="https://creativecommons.org/licenses/by/3.0/br/" target="_blank" rel="noreferrer">CC BY 3.0 BR</a> : licenseOf(t.id)}</span>{t.credit && <><span>Credit</span><span><Credit text={t.credit} />{t.source && <>{' '}<a className="link" href={t.source} target="_blank" rel="noreferrer">Source</a></>}</span></>}<span>Checksum</span><code>{t.sha}</code></div>
+                      <div className="kv"><span>Verses</span><span>{t.verses.toLocaleString()}</span><span>Books</span><span>{booksOf(t.id).length}</span><span>License</span><span><License tr={t.id} /></span>{t.credit && <><span>Credit</span><span><Credit text={t.credit} />{t.source && <>{' '}<a className="link" href={t.source} target="_blank" rel="noreferrer">Source</a></>}</span></>}<span>Checksum</span><code>{t.sha}</code></div>
                     </div>
                   )}
                   <div className="btns" style={{ marginTop: 8 }}>
@@ -89,8 +94,8 @@ export function Library() {
         </TranslationList>
         <p className="faint small" style={{ marginTop: 16 }}>
           English is sorted by how often each text was read or downloaded on <a className="link" href="https://ebible.org/metrics/" target="_blank" rel="noreferrer">eBible.org</a> in the year to December 2026.
-          The King James comes first because it’s the only one of these among the <a className="link" href="https://christianbookexpo.com/bestseller/translations.php?id=0225" target="_blank" rel="noreferrer">ten best-selling translations</a> in US stores.
-          The last four aren’t counted there. Other languages are sorted by how many people speak them, with Latin last.
+          Bibles it doesn’t count come last. The King James comes first because it’s the only one of these among the <a className="link" href="https://christianbookexpo.com/bestseller/translations.php?id=0225" target="_blank" rel="noreferrer">ten best-selling translations</a> in US stores.
+          Other languages are sorted by how many people speak them, and the most read Bible in each comes first. The languages the Bible was first written in are at the end.
         </p>
       </section>
 
@@ -133,9 +138,9 @@ export function Library() {
       <section className="section">
         <div className="section-head"><span className="eyebrow">Sources</span></div>
         <p className="faint small">
-          Texts come from the scrollmapper Bible Databases, eBible.org, Open Bibles, the Bible API and Bible Corps collections; <a className="link" href="https://github.com/FerraroGage/selah-bible/blob/main/docs/TEXTS.md" target="_blank" rel="noreferrer">this list</a> says which came from where.
+          Texts come from the scrollmapper Bible Databases, eBible.org, Biblica’s Open.Bible texts, Free Bibles India, Open Bibles and others; <a className="link" href="https://github.com/FerraroGage/selah-bible/blob/main/docs/TEXTS.md" target="_blank" rel="noreferrer">this list</a> says which came from where.
           Each was checked for completeness (31,102 verses in the standard 66-book canon; Bibles that follow the Latin and a few others number some verses differently) before being included.
-          The wording is unchanged. Footnotes and editors’ marks were left out, and where a Bible numbers verses in its own way they were moved to the English numbers, so a reference finds the same verse in each.
+          Where a Bible prints several verses as one, its numbers say so, like 16–18. The wording is unchanged. Footnotes and editors’ marks were left out, and where a Bible numbers verses in its own way they were moved to the English numbers, so a reference finds the same verse in each.
           Data built {INDEX!.generated}.
         </p>
       </section>

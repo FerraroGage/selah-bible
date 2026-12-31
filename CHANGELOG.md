@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.5.0 (2026-12-31)
+
+Translations:
+- 92 more, for 128 in all, in 67 languages. Each language is sorted from most to least popular.
+- Buttons above the list for the kind of Bible you use: easy to read, word for word, Catholic, Orthodox, Jewish, or the first languages.
+- Bibles with the books Catholic and Orthodox Bibles have, such as the King James with Apocrypha, Crampon in French and Canisius in Dutch.
+- The Hebrew and Greek the Bible was written in, two Greek Old Testaments, the Syriac Peshitta and the Church Slavonic Bible.
+- Easy modern Bibles in Chinese, Hindi, Spanish, Arabic, Portuguese, Vietnamese, Persian, Swahili, Hausa, Yoruba, Igbo, Nepali and others.
+- If your phone isn't set to English, your own language comes first.
+
+Reading:
+- Where a Bible prints several verses as one, the number says so, like 16–18.
+- Search works in all of them, with or without accents, Hebrew points or Arabic vowel marks.
+- Saved verses show from another Bible when the one you're reading doesn't have them.
+
+Fixed:
+- The Dutch Statenvertaling had the wrong text for the whole book of Haggai.
+- A few stray marks and missing lines in the Riveduta, Lexham, Unlocked Literal and Douay-Rheims Bibles.
+
+On Android, 36 Bibles are inside the app and the others download the first time you open one.
+
 ## 0.4.0 (2026-12-30)
 
 - Flowers and color. Red anemones, pomegranates, almond blossom, olives, wheat and grapes, all plants named in the Bible, drawn for this app.

@@ -4,18 +4,21 @@
 //
 // <TR>.json = { [BOOK]: book }, book shape: { c: string[][], f: string[], h?: {[chapter]: heading} }
 //   c[chapter][verse] = verse text; poetry lines inside a verse are separated by "\n".
+//   j = verses printed together: "3:16": 18 means that 3:16 holds verses 16 to 18.
 //   f[chapter] = one layout flag per verse: "p" new paragraph, "s" new stanza, "q" poetry line, "-" running text.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { BOOKS, LANGUAGES, TRANSLATIONS } from './canon.mjs';
-import { loadNew } from './new-translations.mjs';
+import { loadNew, tools } from './new-translations.mjs';
+import { loadMore } from './more-translations.mjs';
+import { polish } from './polish.mjs';
 import { onGrid } from './sources.mjs';
 
 const SRC = process.argv[2];
 if (!SRC) throw new Error('usage: build-data.mjs <sources folder>');
 const SM_DIR = path.join(SRC, 'bible_databases/formats/json'), WEB_DIR = path.join(SRC, 'world-english-bible/json');
-const OUT = path.resolve('public/data');
+const OUT = path.resolve(process.env.OUT ?? 'public/data');
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -89,6 +92,7 @@ const CLEAN = {
   plain: (s) => s.replace(/[[\]]/g, ''),
   // supplied words in brackets become _underscored_ -> rendered in italics by the app
   italics: (s) => s.replace(/\[([^\]]*)\]/g, '_$1_').replace(/[[\]]/g, ''),
+  drc: (s) => s.replace(/_\s*$/, ''), // one verse ends with a stray mark
   // Rotherham: [="..."] explains a name, [[...]] marks doubtful passages, [****] is a section break, [word] is supplied
   rotherham: (s) => s.replace(/\]\]\s*OTHERWISE\..*$/s, '').replace(/\[\*+\]|\[\[|\]\]/g, '')
     .replace(/\s*\[(?:"=|=")([^\]]*?)"?\]\s*/g, (_, g) => ` (“${g.replace(/" "/g, '” “')}”) `).replace(/\) (?=[,.;:!?—])/g, ')')
@@ -117,38 +121,73 @@ function loadSM(tr) {
   return out;
 }
 
+// ---------- our own readers ----------
+/** Turns { book: { chapter: { verse: text } } } into the arrays the app reads: the KJV's books on its verse grid, the others and the ones in `ownNumbers` as they come. */
+function lay(text, tr, note) {
+  const own = new Set(tr.ownNumbers === 'all' ? BOOKS.map((b) => b.id) : [...DC, ...(tr.ownNumbers ?? [])]);
+  const out = {};
+  const asItComes = (t) => Array.from({ length: Math.max(...Object.keys(t).map(Number)) }, (_, c) => {
+    const ch = t[c + 1] ?? {}, n = Math.max(0, ...Object.entries(ch).map(([v, x]) => +v + +(x.match(/^\u0004(\d+)/)?.[1] ?? 0)));
+    if (!Object.values(ch).some(Boolean)) return []; // the Greek additions to Esther start at chapter 10
+    return Array.from({ length: n }, (_, v) => `${v === 0 && ch[0] ? `${ch[0]} ` : ''}${ch[v + 1] ?? ''}`.trim());
+  });
+  const laid = onGrid(Object.fromEntries(Object.entries(text).filter(([b]) => !own.has(b))), kjvGrid, note);
+  for (const b of Object.keys(text)) if (own.has(b)) laid[b] = asItComes(text[b]);
+  for (const b in laid) {
+    const j = {};
+    const c = laid[b].map((vs, ci) => vs.map((v, vi) => {
+      const more = +(v.match(/^\u0004(\d+)\u0004/)?.[1] ?? 0);
+      let last = vi;
+      while (last < vi + more && last + 1 < vs.length && !vs[last + 1]) last++;
+      if (last > vi && v.replace(/\u0004\d+\u0004/g, '').trim()) j[`${ci + 1}:${vi + 1}`] = last + 1;
+      return v.replace(/\u0004\d+\u0004/g, '').split('\n').map(tidy).filter(Boolean).join('\n');
+    }));
+    out[b] = { c, j };
+  }
+  return out;
+}
+/** Whether verse index `i` is printed together with an earlier verse. */
+const covers = (bk, ci, i) => Object.entries(bk.j ?? {}).some(([at, last]) => { const [c, v] = at.split(':').map(Number); return c === ci + 1 && v <= i && last >= i + 1; });
+
 // ---------- build ----------
 const web = loadWEB();
 // Every translation added since 0.3.0 is laid out on the KJV's verse grid, so the same reference finds the same verse in all of them.
 const kjvGrid = Object.fromEntries(Object.entries(loadSM(TRANSLATIONS.find((t) => t.id === 'KJV'))).map(([b, bk]) => [b, bk.c.map((vs) => vs.length)]));
-const readers = loadNew(SRC, kjvGrid);
+const kjvLengths = Object.fromEntries(Object.entries(loadSM(TRANSLATIONS.find((t) => t.id === 'KJV'))).map(([b, bk]) => [b, bk.c.map((vs) => vs.map((v) => v.length))]));
+const readers = { ...loadNew(SRC, kjvGrid), ...loadMore(SRC, tools(SRC, kjvGrid, kjvLengths)) };
+const DC = new Set(BOOKS.filter((b) => b.t === 'DC').map((b) => b.id));
 const index = { generated: new Date().toISOString().slice(0, 10), languages: LANGUAGES, books: [], grids: {}, translations: [] };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const bookMeta = new Map();
 
-for (const tr of TRANSLATIONS) {
+const only = process.argv.slice(3); // for a quick try: just these
+for (const tr of only.length ? TRANSLATIONS.filter((t) => only.includes(t.id)) : TRANSLATIONS) {
   const notes = [];
-  const books = tr.file === 'WEB' ? web
-    : tr.file === 'new' ? Object.fromEntries(Object.entries(onGrid(readers[tr.id](), kjvGrid, (m) => notes.push(m)))
-      .map(([b, c]) => [b, { c: c.map((vs) => vs.map((v) => v.split('\n').map(tidy).filter(Boolean).join('\n'))) }]))
-      : loadSM(tr);
+  const ours = tr.file === 'new' || tr.file === 'more';
+  const books = tr.file === 'WEB' ? web : ours ? lay(polish(tr.id, readers[tr.id]()), tr, (m) => notes.push(m)) : loadSM(tr);
+  // A Bible that keeps its own numbers throughout: list where they really differ from the KJV's, as "PSA" for a whole book or "GEN 31" for a chapter.
+  const ownNumbers = tr.ownNumbers !== 'all' ? tr.ownNumbers : Object.keys(books).filter((b) => kjvGrid[b]).flatMap((b) => {
+    const off = kjvGrid[b].flatMap((n, i) => (books[b].c[i]?.length === n ? [] : [i + 1]));
+    return b === 'PSA' || books[b].c.length !== kjvGrid[b].length || off.length > kjvGrid[b].length / 4 ? [b] : off.map((c) => `${b} ${c}`);
+  });
+  const own = (b, c) => !!ownNumbers?.some((x) => x === b || x === `${b} ${c}`);
   let verses = 0, empty = 0;
   const list = [];
   const all = {};
   for (const b of BOOKS) {
     const bk = books[b.id];
     if (!bk) continue;
-    if (!tr.catholic && b.t === 'DC') continue;
+    if (!tr.catholic && !tr.more && b.t === 'DC') continue;
     // Layout: borrow paragraph/poetry flags from the WEB where the verse grid matches.
     if (!bk.f) {
       bk.f = bk.c.map((vs, ci) => {
-        const wf = (tr.borrowLayout || tr.file === 'new') && web[b.id]?.f[ci];
+        const wf = (tr.borrowLayout || (ours && !own(b.id, ci + 1))) && web[b.id]?.f[ci];
         return vs.map((_, vi) => (wf && wf[vi] ? wf[vi] : vi === 0 ? 'p' : '-')).join('');
       });
     }
-    for (const vs of bk.c) for (const v of vs) { verses++; if (!v) empty++; }
+    for (const vs of bk.c) vs.forEach((v, i) => { verses++; if (!v && !(i && covers(bk, bk.c.indexOf(vs), i))) empty++; });
     list.push({ id: b.id, ch: bk.c.map((vs) => vs.length) });
-    all[b.id] = bk.h ? { c: bk.c, f: bk.f, h: bk.h } : { c: bk.c, f: bk.f };
+    all[b.id] = { c: bk.c, f: bk.f, ...(bk.h ? { h: bk.h } : {}), ...(bk.j && Object.keys(bk.j).length ? { j: bk.j } : {}) };
     if (!bookMeta.has(b.id)) bookMeta.set(b.id, b);
   }
   // One file per translation: the reader, search and offline cache all use it.
@@ -158,12 +197,12 @@ for (const tr of TRANSLATIONS) {
   // Most translations divide the books the same way, so each different division is stored once.
   const grid = Object.keys(index.grids).find((g) => same(index.grids[g], list)) ?? tr.id;
   index.grids[grid] ??= list;
-  index.translations.push({ ...tr, file: undefined, cleanup: undefined, borrowLayout: undefined, verses, grid, sha });
+  index.translations.push({ ...tr, file: undefined, cleanup: undefined, borrowLayout: undefined, ownNumbers, verses, grid, sha });
   console.log(`${tr.id.padEnd(7)} books=${list.length} verses=${verses} empty=${empty} grid=${grid}${notes.length ? `  ${notes.slice(0, 40).join('; ')}` : ''}`);
   const protestantBooks = list.filter((x) => bookMeta.get(x.id).t !== 'DC').length;
-  const expected = tr.partial ? 39 : 66;
+  const expected = tr.partial ? (tr.partial.startsWith('New') ? 27 : tr.more ? 37 : 39) : 66;
   if (protestantBooks !== expected) throw new Error(`${tr.id}: expected ${expected} protestant-canon books, got ${protestantBooks}`);
-  if (!tr.catholic && !tr.partial && (verses < 31000 || verses > 31110)) throw new Error(`${tr.id}: suspicious verse count ${verses}`);
+  if (!tr.catholic && !tr.more && !tr.partial && (verses < 31000 || verses > 31110)) throw new Error(`${tr.id}: suspicious verse count ${verses}`);
 }
 index.books = BOOKS.filter((b) => bookMeta.has(b.id)).map(({ id, name, abbr, t, group }) => ({ id, name, abbr, t, group }));
 fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify(index));

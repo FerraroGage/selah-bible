@@ -377,8 +377,9 @@ article { transition: transform .18s ease-out; touch-action: pan-y pinch-zoom; }
 
 /* ---------- Library ---------- */
 .tr-group { margin-top: 18px; }
+.kinds { margin-top: 12px; }
 .tr-group-head { display: flex; justify-content: space-between; align-items: baseline; }
-.tr-row .code { font: 600 12px/1 var(--ui); letter-spacing: .04em; width: 56px; flex: none; color: var(--ink-2); }
+.tr-row .code { font: 600 12px/1 var(--ui); letter-spacing: .03em; width: 60px; flex: none; color: var(--ink-2); }
 .tr-row.cur .code { color: var(--accent); }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; color: var(--ink-2); }
 .kv code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }

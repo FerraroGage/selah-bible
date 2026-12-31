@@ -3,7 +3,7 @@ import { Garland, Picture } from '../components/Art.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { Seg, Sheet, toast } from '../components/ui.tsx';
 import { NoteSheet } from '../components/VerseActions.tsx';
-import { INDEX, bookName, langAttrs, loadTranslation, plain, standIn, trInfo, type TranslationData } from '../lib/bible.ts';
+import { INDEX, bookName, getPassage, langAttrs, plain } from '../lib/bible.ts';
 import { exportBackup, getState, importBackup, setState, updateMark, useStore, type Highlight, type Mark } from '../lib/store.ts';
 import { fold } from '../lib/search.ts';
 import { STORIES } from '../content/stories.ts';
@@ -17,23 +17,31 @@ export function Saved() {
   const tr = useStore((s) => s.translation);
   const [tab, setTab] = useState<Tab>('saved');
   const [color, setColor] = useState<Highlight | null>(null);
-  const [data, setData] = useState<TranslationData | null>(null);
   const [editing, setEditing] = useState<Mark | null>(null);
   const file = useRef<HTMLInputElement>(null);
-  // a Bible without a New Testament still has to show the New Testament verses someone saved
-  const [other, setOther] = useState<TranslationData | null>(null);
-  useEffect(() => { loadTranslation(tr).then(setData); setOther(null); if (INDEX && trInfo(tr).partial) loadTranslation(standIn(tr)).then(setOther); }, [tr]);
+  // Each verse in the current translation, or in another when that one doesn't have it.
+  const [texts, setTexts] = useState<Record<string, { text: string; tr: string }>>({});
+  const keys = Object.keys(marks).sort().join();
+  useEffect(() => {
+    let live = true;
+    Promise.all(keys.split(',').filter(Boolean).map(async (k) => {
+      const [b, c, v] = k.split('.');
+      const p = await getPassage(`${b} ${c}:${v}`, tr).catch(() => null);
+      return [k, { text: p?.verses.map((x) => plain(x.text)).join(' ') ?? '', tr: p?.tr ?? tr }] as const;
+    })).then((all) => { if (live) setTexts(Object.fromEntries(all)); });
+    return () => { live = false; };
+  }, [tr, keys]);
 
   const names = useStore((s) => s.colorNames);
   const [byBook, setByBook] = useState(false);
   const [find, setFind] = useState('');
   const [naming, setNaming] = useState(false);
   const order = (k: string) => { const [b, c, v] = k.split('.'); return (INDEX?.books.findIndex((x) => x.id === b) ?? 0) * 1e6 + +c * 1e3 + +v; };
-  const text = (key: string) => { const [b, c, v] = key.split('.'); return (data?.[b] ? data : other)?.[b]?.c[+c - 1]?.[+v - 1] ?? ''; };
-  const from = (key: string) => (data && !data[key.split('.')[0]] ? standIn(tr) : tr);
+  const text = (key: string) => texts[key]?.text ?? '';
+  const from = (key: string) => texts[key]?.tr ?? tr;
   const everything = Object.values(marks).sort((a, b) => (byBook ? order(a.key) - order(b.key) : b.at - a.at));
   const needle = fold(find.trim());
-  const all = everything.filter((m) => !needle || fold(`${bookName(m.key.split('.')[0])} ${m.key.split('.').slice(1).join(':')} ${m.note ?? ''} ${plain(text(m.key))}`).includes(needle));
+  const all = everything.filter((m) => !needle || fold(`${bookName(m.key.split('.')[0])} ${m.key.split('.').slice(1).join(':')} ${m.note ?? ''} ${text(m.key)}`).includes(needle));
   const remove = (m: Mark) => {
     updateMark(m.key, (x) => (tab === 'saved' ? { ...x, saved: false } : tab === 'notes' ? { ...x, note: undefined } : { ...x, color: undefined }));
     toast(tab === 'notes' ? 'Note removed' : 'Removed', { label: 'Undo', run: () => setState({ marks: { ...getState().marks, [m.key]: m } }) });
@@ -92,7 +100,7 @@ export function Saved() {
                 <li key={m.key} className="hit" style={{ display: 'flex', gap: 10 }}>
                   <a href={`#/read/${b}/${c}?v=${v}`} style={{ flex: 1, textDecoration: 'none', minWidth: 0 }}>
                     <div className="ref">{m.color && <span style={{ display: 'inline-block', width: 9, height: 9, borderRadius: 5, background: `var(--hl-${m.color})`, marginRight: 6, border: '1px solid var(--rule)' }} />}{bookName(b)} {c}:{v}</div>
-                    <div className="txt" {...langAttrs(from(m.key))}>{plain(text(m.key))}</div>
+                    <div className="txt" {...langAttrs(from(m.key))}>{text(m.key)}</div>
                     {m.note && <p className="muted" style={{ margin: '6px 0 0', fontSize: 14.5, borderLeft: '2px solid var(--accent)', paddingLeft: 10 }}>{m.note}</p>}
                   </a>
                   <div style={{ display: 'flex', flexDirection: 'column' }}>

@@ -5,6 +5,9 @@ import path from 'node:path';
 import { BOOKS } from './canon.mjs';
 
 const PROTESTANT = BOOKS.filter((b) => b.t !== 'DC').map((b) => b.id);
+const KNOWN = new Set(BOOKS.map((b) => b.id));
+/** Marks a verse that holds more than one: "3-5" in the source becomes verse 3 with 2 more joined to it. */
+export const joined = (more) => `\u0004${more}\u0004`;
 const OSIS = ('Gen Exod Lev Num Deut Josh Judg Ruth 1Sam 2Sam 1Kgs 2Kgs 1Chr 2Chr Ezra Neh Esth Job Ps Prov Eccl Song Isa Jer Lam Ezek Dan Hos Joel Amos '
   + 'Obad Jonah Mic Nah Hab Zeph Hag Zech Mal Matt Mark Luke John Acts Rom 1Cor 2Cor Gal Eph Phil Col 1Thess 2Thess 1Tim 2Tim Titus Phlm Heb Jas 1Pet 2Pet '
   + '1John 2John 3John Jude Rev').split(' ');
@@ -41,7 +44,7 @@ export function zefania(file) {
 export function usfx(file) {
   const out = {};
   for (const [, b, raw] of read(file).matchAll(/<book id="(\w+)">([\s\S]*?)<\/book>/g)) {
-    if (!PROTESTANT.includes(b)) continue;
+    if (!KNOWN.has(b)) continue;
     // notes, cross references, headings and speaker names are not part of the verse
     const body = raw.replace(/<(f|x|s|h|toc|id|ide|rem|cl|cp|rq)\b[^>]*?(?:\/>|>[\s\S]*?<\/\1>)/g, '')
       .replace(/<p sfm="(?:sp|qa|s\d?|r|ms\d?|mr|mt\d?|is|ip|ib|iot|cl)"[^>]*?(?:\/>|>[\s\S]*?<\/p>)/g, '');
@@ -63,6 +66,17 @@ export function usfx(file) {
   return out;
 }
 
+/** The XML of the Beblia collection: books, chapters and verses by number. */
+export function beblia(file) {
+  const out = {};
+  for (const [, n, book] of read(file).matchAll(/<book number="(\d+)">([\s\S]*?)<\/book>/g)) {
+    for (const [, c, chapter] of book.matchAll(/<chapter number="(\d+)">([\s\S]*?)<\/chapter>/g)) {
+      for (const [, v, body] of chapter.matchAll(/<verse number="(\d+)"[^>]*>([\s\S]*?)<\/verse>/g)) if (PROTESTANT[n - 1] && body.trim()) put(out, PROTESTANT[n - 1], +c, +v, unescape(body).trim());
+    }
+  }
+  return out;
+}
+
 /** USFM: one file, or a folder with one file per book. */
 export function usfm(from) {
   const out = {};
@@ -70,8 +84,8 @@ export function usfm(from) {
   const all = files.map(read).join('\n').replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
   for (const part of all.split(/^(?=\\id )/m)) {
     const b = part.match(/^\\id (\w{3})/)?.[1];
-    if (!PROTESTANT.includes(b)) continue;
-    const body = part.replace(/\\(f|x|ef|fe)\s[\s\S]*?\\\1\*/g, '').replace(/\\bk\*?/g, '');
+    if (!KNOWN.has(b)) continue;
+    const body = part.replace(/\\(f|x|ef|fe)\s[\s\S]*?\\\1\*/g, '').replace(/\\bk\*?/g, '').replace(/[ \t]*\\v (?=\d)/g, '\n\\v ');
     let c = 0, v = 0, title = '';
     for (const line of body.split('\n')) {
       const [, tag, , rest] = line.match(/^\\(\w+)(\s+|$)([\s\S]*)$/) ?? [, '', '', line];
@@ -79,12 +93,14 @@ export function usfm(from) {
       let text = rest;
       if (tag === 'v') {
         v = parseInt(rest, 10);
-        text = `${title} ${rest.replace(/^\d+[\d,-]*\w?\s*/, '')}`; title = '';
+        const last = +(rest.match(/^\d+\w?[\s\u200e\u200f]*[-–‑,][\s\u200e\u200f]*(\d+)/)?.[1] ?? v);
+        if (last > v && !out[b]?.[c]?.[v]) ((out[b] ??= {})[c] ??= {})[v] = joined(last - v);
+        text = `${title} ${rest.replace(/^\d+[\d,\u200e\u200f–‑-]*\w?\s*/, '')}`; title = '';
       } else if (tag === 'd') { title = rest.trim(); continue; }
       else if (/^q\d?$/.test(tag)) { if (!v && c && rest.trim()) { title += ` ${rest.trim()}`; continue; } text = `\u0003${rest}`; }
       else if (tag && !/^(p|m|pi\d?|mi|nb|li\d?|pc|qr|qc|qm\d?|pmo?|b)$/.test(tag)) continue; // headings, book titles, notes about the edition
       if (v && c) {
-        text = text.replace(/\\add\s/g, '_').replace(/\\add\*/g, '_').replace(/\\\w+\*/g, '').replace(/\\\w+\s?/g, '');
+        text = text.replace(/\\add\s/g, '_').replace(/\\add\*/g, '_').replace(/\\\+?\w+\*/g, '').replace(/\\\+?\w+\s?/g, '').replace(/\/\//g, '').replace(/~/g, ' ');
         const ch = ((out[b] ??= {})[c] ??= {});
         ch[v] = `${ch[v] ?? ''} ${text}`;
       }
@@ -110,9 +126,15 @@ export function bookFiles(dir) {
 export function vref(file, dir) {
   const refs = read(path.join(dir, 'metadata/vref.txt')).split('\n');
   const out = {};
+  let last = null, more = 0;
   read(file).split('\n').forEach((text, i) => {
     const m = refs[i]?.match(/^(\w{3}) (\d+):(\d+)$/);
-    if (m && text && text !== '<range>' && PROTESTANT.includes(m[1])) put(out, m[1], +m[2], +m[3], text);
+    if (!m || !text || !KNOWN.has(m[1])) return;
+    if (text === '<range>') {
+      if (!last || last[0] !== m[1] || last[1] !== +m[2]) return;
+      const [b, c, v] = last;
+      out[b][c][v] = joined(++more) + out[b][c][v].replace(/^\u0004\d+\u0004/, '');
+    } else { put(out, m[1], +m[2], +m[3], text); last = [m[1], +m[2], +m[3]]; more = 0; }
   });
   return out;
 }

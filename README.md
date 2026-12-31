@@ -1,6 +1,6 @@
 # Selah
 
-A Bible app you can read or listen to, with 36 free translations in 15 languages, 171 stories,
+A Bible app you can read or listen to, with 128 free translations in 67 languages, 171 stories,
 the people who showed strength or courage, and a new verse every morning.
 
 **Open it: https://ferrarogage.github.io/selah-bible/**
@@ -21,7 +21,7 @@ There's also a native Android app with a home-screen widget, but no signed downl
 [build it yourself](#build-the-android-apk). The native iPhone project in `ios/` has never been compiled; see [docs/IOS.md](docs/IOS.md).
 
 ## What's in it
-- There are 20 English translations, most read first, and 16 in Chinese, Hindi, Spanish, Arabic, French, Portuguese, Russian, German, Vietnamese, Tagalog, Italian, Polish, Dutch and Latin. [docs/TEXTS.md](docs/TEXTS.md) lists them all with their licenses and how the list is sorted.
+- There are 32 English translations and 96 in other languages, from Chinese and Hindi to Icelandic and Bislama, sorted from most to least popular. Buttons above the list find Catholic, Orthodox, Jewish, easy and word-for-word Bibles, or the Hebrew and Greek. [docs/TEXTS.md](docs/TEXTS.md) lists them all with their licenses and how the list is sorted.
 - Compare puts a verse side by side in the translations you pick.
 - Stories are tagged by era, people, kind and theme. "Surprise me" opens one at random.
 - Traits lets you pick one, like strength or forgiveness, and shows who in the Bible had it. There are 14 traits and 76 moments, each with the verse where it happens and a link to the whole story.
@@ -38,7 +38,7 @@ There's no NIV, ESV or NLT because their publishers don't let other apps bundle 
 ## Known problems
 - The Android app has been built but not tried on a real phone.
 - Read-aloud uses the voices on your device, so how good it sounds varies, and a language only works if the device has a voice for it.
-- The Douay-Rheims, CPDV and Vulgate number the Psalms differently, so some passages fall back to another translation and say so.
+- The Douay-Rheims, CPDV and Vulgate number the Psalms differently, and the Septuagints number more than that, so some passages fall back to another translation and say so.
 
 ## Develop
 ```bash

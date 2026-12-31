@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 import type { PassageVerse } from '../lib/bible.ts';
-import { langAttrs, verseKey } from '../lib/bible.ts';
+import { langAttrs, verseKey, verseLabel } from '../lib/bible.ts';
 import { useStore } from '../lib/store.ts';
 
 /** Renders _supplied words_ in italics. */
@@ -32,7 +32,7 @@ export function Scripture({ verses, tr, selected, speakingKey, onVerse, layout: 
   }
   let prevC = verses[0]?.c;
   const vn = (v: PassageVerse) => {
-    const label = v.c !== prevC ? `${v.c}:${v.v}` : String(v.v);
+    const label = v.c !== prevC ? `${v.c}:${verseLabel(v)}` : verseLabel(v);
     prevC = v.c;
     return label;
   };

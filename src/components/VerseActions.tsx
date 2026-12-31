@@ -20,6 +20,9 @@ export function keysToRef(keys: string[]): string {
   return `${f.b} ${f.c}:${f.v}-${l.c}:${l.v}`;
 }
 
+/** Every verse in a selection, counting both ends of verses that are printed as one. */
+const keysOf = (verses: PassageVerse[]) => verses.flatMap((v) => [v.v, ...(v.to ? [v.to] : [])].map((n) => `${v.b}.${v.c}.${n}`));
+
 export async function shareText(text: string, title: string) {
   try {
     if (Capacitor.isNativePlatform()) return void (await Share.share({ text, title }));
@@ -30,7 +33,7 @@ export async function shareText(text: string, title: string) {
 }
 
 export function verseText(verses: PassageVerse[], tr: string) {
-  const ref = prettyRef(keysToRef(verses.map((v) => `${v.b}.${v.c}.${v.v}`)));
+  const ref = prettyRef(keysToRef(keysOf(verses)));
   return `“${verses.map((v) => plain(v.text)).join(' ')}”\n— ${ref} (${tr})`;
 }
 
@@ -43,7 +46,7 @@ export function VerseActions({ keys, verses, tr, onDone, onListen }: {
   const [noteOpen, setNoteOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
   const sel = verses.filter((v) => keys.includes(`${v.b}.${v.c}.${v.v}`));
-  const ref = keysToRef(keys);
+  const ref = keysToRef(sel.length ? keysOf(sel) : keys);
   const allSaved = keys.every((k) => marks[k]?.saved);
   const color = keys.length && keys.every((k) => marks[k]?.color === marks[keys[0]]?.color) ? marks[keys[0]]?.color : undefined;
 
@@ -140,7 +143,7 @@ export function NoteSheet({ keyId, label, onClose }: { keyId: string; label: str
 export function compareDefaults(tr: string): string[] {
   const { lang } = trInfo(tr);
   const same = INDEX!.translations.filter((t) => t.lang === lang && t.id !== tr).map((t) => t.id);
-  return lang === 'en' ? [tr, ...same.slice(0, 5)] : [tr, ...same, 'BSB', 'KJV'];
+  return lang === 'en' ? [tr, ...same.slice(0, 5)] : [tr, ...same.slice(0, 5), 'BSB', 'KJV'];
 }
 
 export function CompareSheet({ refStr, tr, onClose }: { refStr: string; tr: string; onClose: () => void }) {
@@ -158,10 +161,10 @@ export function CompareSheet({ refStr, tr, onClose }: { refStr: string; tr: stri
       for (const id of ids) {
         let row;
         try {
-          const p = await getPassage(refStr, id);
+          const p = await getPassage(refStr, id, true);
           const text = p.verses.map((v) => plain(v.text)).join(' ');
           row = p.fallbackFrom ? { note: `${fallbackNote(id, p.tr, refStr).split(', so')[0]}.` }
-            : text ? { text } : { note: `The ${id} leaves this verse out, or joins it to the one before.` };
+            : text ? { text } : { note: `The ${id} leaves this verse out.` };
         } catch { row = { note: 'Not saved on this device. Connect to the internet to see it.' }; }
         if (!live) return;
         setRows((r) => ({ ...r, [id]: row }));

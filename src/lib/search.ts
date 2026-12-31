@@ -1,14 +1,17 @@
 // Word search that works in every script the translations use. Nothing here touches the page, so scripts can test it too.
 
-const MARKS = /[\u0300-\u036f\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640\u200b-\u200f\u2060\ufeff]/g; // accents, Arabic vowel signs, invisible joiners
-const LETTERS: Record<string, string> = { đ: 'd', ł: 'l', ß: 'ss', æ: 'ae', œ: 'oe', ø: 'o', ٱ: 'ا', ى: 'ي', ة: 'ه', '’': "'", '‘': "'", ʼ: "'" };
+const MARKS = /[\u0300-\u036f\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7\u0730-\u074a\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640\u200b-\u200f\u2060\ufeff]/g; // accents, Hebrew, Syriac and Arabic vowel signs, invisible joiners
+const LETTERS: Record<string, string> = { đ: 'd', ł: 'l', ß: 'ss', æ: 'ae', œ: 'oe', ø: 'o', ٱ: 'ا', ى: 'ي', ة: 'ه', ی: 'ي', ک: 'ك', ہ: 'ه', ھ: 'ه', ς: 'σ', ð: 'd', þ: 'th', ɛ: 'e', ɔ: 'o', ŋ: 'n', ɗ: 'd', ɖ: 'd', ɓ: 'b', ƙ: 'k', ƒ: 'f', ɣ: 'g', ʋ: 'v', '־': ' ', '᾽': "'",  '’': "'", '‘': "'", ʼ: "'" };
+const FOLDED = new RegExp(`[${Object.keys(LETTERS).join('')}]`, 'g');
+// Two letters say little in a language written like this one; in most other scripts they can be a whole word.
+const THREE_LETTERS = new Set('en es fr pt id de ha sw tl it yo pl ln ig mg nl ro ceb ak ny sv hu ht cs sn lg ilo sr-Latn ki da fi no luo ee sl lv eo is bi la'.split(' '));
 
 export interface Writing {
-  /** Chinese has no spaces, and Arabic joins "and", "the" and "in" to the word, so there a match may start inside a word. */
+  /** Chinese, Japanese and Burmese have no spaces, and Arabic, Hebrew and Syriac join "and", "the" and "in" to the word, so there a match may start inside a word. */
   inside: boolean;
   /** Early printers used u for v and i for j; Latin editions differ on it too. */
   oldLetters: boolean;
-  /** Vietnamese accents change the word, so accents count once someone types them. */
+  /** Vietnamese and Yoruba accents change the word, so accents count once someone types them. */
   tones: boolean;
   apostrophe: boolean;
   noSpaces: boolean;
@@ -18,16 +21,16 @@ export interface Writing {
   min: number;
 }
 export function writingOf(id: string, lang: string): Writing {
-  const zh = lang.startsWith('zh');
+  const zh = lang.startsWith('zh') || lang === 'ja', solid = zh || lang === 'my';
   return {
-    inside: zh || lang === 'ar', oldLetters: id === 'GNV' || lang === 'la', tones: lang === 'vi', apostrophe: lang === 'en', noSpaces: zh, hyphens: lang !== 'tl',
-    min: zh ? 1 : ['hi', 'ar', 'ru', 'vi'].includes(lang) ? 2 : 3,
+    inside: solid || ['ar', 'he', 'hbo', 'syr'].includes(lang), oldLetters: ['GNV', 'TNT', 'WYC'].includes(id) || lang === 'la', tones: lang === 'vi' || lang === 'yo', apostrophe: lang === 'en', noSpaces: solid, hyphens: lang !== 'tl',
+    min: zh ? 1 : THREE_LETTERS.has(lang) ? 3 : 2,
   };
 }
 
 /** Lower case without accents or vowel signs, so "Senor" finds "Señor" and plain Arabic finds fully vowelled Arabic. */
 export function fold(s: string, w?: Writing): string {
-  let t = s.normalize('NFC').toLowerCase().replace(/й/g, '\u0001').normalize('NFD').replace(MARKS, '').replace(/\u0001/g, 'й').replace(/[đłßæœøٱىة’‘ʼ]/g, (c) => LETTERS[c]);
+  let t = s.normalize('NFC').toLowerCase().replace(/й/g, '\u0001').normalize('NFD').replace(MARKS, '').replace(/\u0001/g, 'й').replace(FOLDED, (c) => LETTERS[c]);
   if (w?.oldLetters) t = t.replace(/v/g, 'u').replace(/j/g, 'i').replace(/æ/g, 'ae');
   if (w && !w.hyphens) t = t.replace(/-/g, '');
   return t.normalize('NFC');

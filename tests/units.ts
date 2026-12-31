@@ -23,6 +23,11 @@ const FIND: [string, string, string, Mode?][] = [ // translation, typed, verse
   ['LSG', 'jesus pleura', 'JHN 11:35'], ['LSG', "l'eternel est mon berger", 'PSA 23:1'], ['BLIVRE', 'jesus chorou', 'JHN 11:35'], ['SYN', 'иисус прослезился', 'JHN 11:35'], ['LUT', 'jesu gingen die augen uber', 'JHN 11:35'],
   ['VIE', 'Đức Chúa Jêsus khóc', 'JHN 11:35'], ['VIE', 'duc chua jesus khoc', 'JHN 11:35'], ['ADB', 'tumangis si jesus', 'JHN 11:35'], ['RIV', 'gesu pianse', 'JHN 11:35'], ['BG', 'zaplakal jezus', 'JHN 11:35'],
   ['SV', 'jezus weende', 'JHN 11:35'], ['VULG', 'lacrimatus est iesus', 'JHN 11:35'],
+  ['WYC', 'jhesus wepte', 'JHN 11:35'], ['TNT', 'loveth the worlde', 'JHN 3:16'], ['KJVA', 'souls of the righteous', 'WIS 3:1'], ['LXXE', 'tends me shepherd', 'PSA 22:1'],
+  ['BUNGO', '世を愛し', 'JHN 3:16'], ['JUDSON', 'ဘုရားသခင်', 'JHN 3:16'], ['HEBM', 'אהב אלהים', 'JHN 3:16'], ['WLC', 'בראשית ברא', 'GEN 1:1'], ['SBLG', 'ηγαπησεν ο θεος', 'JHN 3:16'], ['VAMVAS', 'ηγάπησεν τον κόσμον', 'JHN 3:16'],
+  ['LXX', 'εν αρχη εποιησεν', 'GEN 1:1'], ['PESH', 'ܐܠܗܐ ܠܥܠܡܐ', 'JHN 3:16'], ['CSL', 'возлюби бог мир', 'JHN 3:16'], ['PCB', 'خدا جهان', 'JHN 3:16'], ['UCV', 'خدا نے دنیا', 'JHN 3:16'], ['KSS', 'جیهانی خۆشویست', 'JHN 3:16'],
+  ['IRVTAM', 'நித்தியஜீவனை', 'JHN 3:16'], ['IRVBEN', 'ঈশ্বর জগতকে', 'JHN 3:16'], ['YCB', 'olorun fe araye', 'JHN 3:16'], ['OAL', 'mawu lɔ xexea', 'JHN 3:16'], ['ISLNT', 'elskadi gud heiminn', 'JHN 3:16'], ['KULISH', 'полюбив бог', 'JHN 3:16'],
+  ['KAROLI', 'szerette isten', 'JHN 3:16'], ['BKR', 'buh miloval svet', 'JHN 3:16'], ['VCB', 'yeu thuong nhan loai', 'JHN 3:16'],
 ];
 const tested = new Set<string>();
 for (const [id, q, ref, mode = 'all'] of FIND) {
@@ -37,7 +42,21 @@ for (const [id, q, ref, mode = 'all'] of FIND) {
   is(`${id}: “${q}” finds ${ref} and is marked`, [hit, shown.some((p) => p.hit), shown.map((p) => p.text).join('') === text.normalize('NFC')], [true, true, true]);
   if (!hit) console.log('   ', text);
 }
-is('every translation has a search test', index.translations.map((t: { id: string }) => t.id).filter((id: string) => !tested.has(id)), []);
+// The rest, with three words of their own typed the lazy way: no accents, capitals or punctuation.
+const lazy = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const unfound: string[] = [];
+for (const t of index.translations) {
+  if (tested.has(t.id)) continue;
+  const data = JSON.parse(fs.readFileSync(`public/data/${t.id}.json`, 'utf8'));
+  const w = writingOf(t.id, t.lang);
+  for (const [b, c, v] of data.JHN ? [['JHN', 3, 16], ['ROM', 8, 28], ['REV', 22, 13]] : [['GEN', 1, 1], ['PSA', 33, 1]]) {
+    const text = data[b].c[c - 1][v - 1].replace(/_/g, '').replace(/\n/g, ' ');
+    const words = (w.noSpaces ? [text.replace(/\s/g, '').split(/\p{P}+/u).sort((x, y) => y.length - x.length)[0].slice(0, 4)] : [...new Set(text.split(/[^\p{L}\p{M}\u200c\u200d'’ʼ-]+/u))].filter((x) => [...x].length >= 4).sort((x, y) => y.length - x.length).slice(0, 3)) as string[];
+    const q = lazy(words.join(' '));
+    if (!q || !matcher(q, 'all', w)?.(text)) unfound.push(`${t.id} ${b} ${c}:${v} “${q}”`);
+  }
+}
+is('every other translation is found by its own words', unfound, []);
 const en = writingOf('KJV', 'en');
 is('a word is matched from its start', [matcher('art', 'all', en)!('the heart'), matcher('art', 'all', en)!('thou art'), matcher('s', 'all', en)!("God's")], [false, true, false]);
 is('typed accents count in Vietnamese', [matcher('Chúa', 'all', writingOf('VIE', 'vi'))!('chưa'), matcher('chua', 'all', writingOf('VIE', 'vi'))!('chưa')], [false, true]);
@@ -55,6 +74,8 @@ is('Cantonese doesn’t read Mandarin', rank(app, 'zh-Hans', 'zh-CN').map((x) =>
 const mac = [v('Albert', 'en-US'), v('Eddy (English (US))', 'en-US'), v('Samantha', 'en-US'), v('Daniel', 'en-GB'), v('Zoe (Premium)', 'en-US')];
 is('Apple: the premium voice wins, novelty voices come last', [autoVoice(rank(mac, 'en', 'en-US'))?.name, rank(mac, 'en', 'en-US').slice(-2).map((x) => x.name)], ['Zoe (Premium)', ['Albert', 'Eddy (English (US))']]);
 is('Samsung names languages with three letters', rank([v('x', 'eng-x-lvariant-F00')], 'en', 'en-US').length, 1);
+is('every language says how it should sound', [...new Set(index.translations.map((t: { lang: string }) => t.lang))].filter((l) => !/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(speechTag(l as string, ['en-US']))), []);
+is('Urdu in Hindi letters is read by a Hindi voice', rank([v('Hindi', 'hi-IN'), v('Urdu', 'ur-PK')], 'ur-Deva', speechTag('ur-Deva', ['en-US'])).map((x) => x.name), ['Hindi']);
 is('accents follow the device', [speechTag('en', ['de-DE', 'en-AU']), speechTag('es', ['en-US']), speechTag('es', ['es-MX']), speechTag('zh-Hant', ['zh-CN'])], ['en-AU', 'es-ES', 'es-MX', 'zh-TW']);
 
 // ---------- what gets said ----------

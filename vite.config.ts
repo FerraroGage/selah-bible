@@ -43,7 +43,7 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: 'index.html',
         runtimeCaching: [
-          { urlPattern: /\/data\/[A-Z0-9]+\.json$/, handler: 'CacheFirst', options: { cacheName: 'bibles', expiration: { maxEntries: 60 } } },
+          { urlPattern: /\/data\/[A-Z0-9]+\.json$/, handler: 'CacheFirst', options: { cacheName: 'bibles', expiration: { maxEntries: 200 } } },
           // letters for Russian, Vietnamese and others, kept once they have been needed
           { urlPattern: /\.woff2$/, handler: 'CacheFirst', options: { cacheName: 'letters', expiration: { maxEntries: 40 } } },
         ],

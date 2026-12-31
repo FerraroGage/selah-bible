@@ -3,7 +3,7 @@ export interface Span { b: string; c1: number; v1: number; c2: number; v2: numbe
 
 export function parseRef(ref: string): Span[] {
   return ref.split(';').map((part) => {
-    const m = part.trim().match(/^([1-3]?[A-Z]{2,3})\s+(\d+)(?::(\d+))?(?:-(\d+)(?::(\d+))?)?$/);
+    const m = part.trim().match(/^([1-3A-Z][A-Z0-9]{1,2})\s+(\d+)(?::(\d+))?(?:-(\d+)(?::(\d+))?)?$/);
     if (!m) throw new Error(`Bad reference: ${part}`);
     const [, b, c, v, x, y] = m;
     const c1 = +c;

@@ -1,7 +1,10 @@
 // The translations added in 0.3.0: where each text comes from and how it is cleaned up.
+import fs from 'node:fs';
 import path from 'node:path';
 import * as S from './sources.mjs';
 
+/** The number of the last verse in a chapter, counting the ones joined to it. */
+const lastVerse = (ch) => Math.max(0, ...Object.entries(ch ?? {}).map(([v, x]) => +v + +(x?.match(/^\u0004(\d+)/)?.[1] ?? 0)));
 const each = (t, f) => Object.fromEntries(Object.entries(t).map(([b, cs]) => [b, Object.fromEntries(Object.entries(cs).map(([c, vs]) =>
   [c, Object.fromEntries(Object.entries(vs).map(([v, x]) => [v, f(x, `${b} ${c}:${v}`)]))]))]));
 const supplied = (s) => s.replace(/\[([^\][]*)\]/g, '_$1_').replace(/[[\]]/g, '');   // [added words] -> italics
@@ -36,7 +39,8 @@ const unfold = (t) => {
 const sortOut = (t, english, hebrew, map) => {
   const out = {}, add = (b, c, vs) => { const ch = ((out[b] ??= {})[c] ??= {}); for (const v in vs) ch[v] = ch[v] ? `${ch[v]} ${vs[v]}` : vs[v]; };
   for (const b in t) for (const c in t[b]) {
-    const n = Math.max(...Object.keys(t[b][c]).map(Number)), en = english[b][c - 1];
+    if (!english[b] || (!english[b][c - 1] && !hebrew[b]?.[c - 1])) { add(b, c, t[b][c]); continue; }   // a book or chapter English Protestant Bibles don't have
+    const n = lastVerse(t[b][c]), en = english[b][c - 1];
     if (n !== en && n === hebrew[b][c - 1]) {
       const moved = S.toEnglish({ [b]: { [c]: t[b][c] } }, map);
       for (const mb in moved) for (const mc in moved[mb]) add(mb, mc, moved[mb][mc]);
@@ -47,10 +51,73 @@ const sortOut = (t, english, hebrew, map) => {
   return out;
 };
 
+const match = (a, k) => {   // how well the lengths of two runs of verses rise and fall together, from -1 to 1
+  const mean = (x) => x.reduce((n, y) => n + y, 0) / x.length, ma = mean(a), mk = mean(k);
+  let s = 0, sa = 0, sk = 0;
+  a.forEach((x, i) => { s += (x - ma) * (k[i] - mk); sa += (x - ma) ** 2; sk += (k[i] - mk) ** 2; });
+  return s / Math.sqrt(sa * sk || 1);
+};
+
+/**
+ * Re-divides neighbouring chapters that hold the right number of verses together but break elsewhere (Job 38 to 41 in the Lutheran Bibles, for one).
+ * `lengths` are the lengths of the KJV's verses: chapters are only moved when that makes long verses fall on long ones and short on short.
+ */
+export const settle = (t, lengths) => {
+  const out = {};
+  for (const b in t) {
+    const kjv = lengths[b], count = (c) => lastVerse(t[b][c]);
+    out[b] = { ...t[b] };
+    if (!kjv || b === 'PSA') continue;
+    for (let from = 1; from <= kjv.length; from++) {
+      if (count(from) === kjv[from - 1].length) continue;
+      for (let to = from + 1, a = count(from), e = kjv[from - 1].length; to <= Math.min(kjv.length, from + 4); to++) {
+        a += count(to); e += kjv[to - 1].length;
+        if (a !== e) continue;
+        const flat = [], before = [], want = kjv.slice(from - 1, to).flat();
+        for (let c = from; c <= to; c++) {
+          for (let v = 1; v <= count(c); v++) flat.push(t[b][c]?.[v]);
+          for (let v = 1; v <= kjv[c - 1].length; v++) before.push(t[b][c]?.[v]?.length ?? 0);
+        }
+        if (match(flat.map((x) => x?.length ?? 0), want) < match(before, want) + 0.1) continue;
+        for (let c = from; c <= to; c++) out[b][c] = Object.fromEntries(flat.splice(0, kjv[c - 1].length).map((x, i) => [i + 1, x]).filter(([, x]) => x));
+        from = to; break;
+      }
+    }
+  }
+  return out;
+};
+
+/**
+ * A chapter that is a verse or two short or long, because the translator ran two verses together or split one, is out of step from there on.
+ * This finds the place where the verse lengths fall into step with the KJV's again, and joins or opens the gap there.
+ */
+export const inStep = (t, lengths) => {
+  const out = {}, filled = (xs) => xs.map((x) => x?.length ?? 0);
+  for (const b in t) {
+    out[b] = { ...t[b] };
+    for (const c in lengths[b] ? t[b] : {}) {
+      const want = lengths[b][c - 1], n = lastVerse(t[b][c]), off = want ? want.length - n : 0;
+      if (!off || Math.abs(off) > 3 || n < 6) continue;
+      let vs = Array.from({ length: n }, (_, i) => t[b][c][i + 1]);
+      const score = (xs) => match(filled(xs).concat(Array(Math.max(0, want.length - xs.length)).fill(0)).slice(0, want.length), want), before = score(vs);
+      for (let k = 0; k < Math.abs(off); k++) {
+        const tries = vs.map((_, i) => (off > 0
+          ? [...vs.slice(0, i + 1), undefined, ...vs.slice(i + 1)]
+          : i + 1 < vs.length ? [...vs.slice(0, i), `${vs[i] ?? ''} ${vs[i + 1] ?? ''}`.trim(), ...vs.slice(i + 2)] : vs));
+        vs = tries.reduce((a, x) => (score(x) > score(a) ? x : a));
+      }
+      if (score(vs) < before + 0.12) continue;
+      vs.forEach((x, i) => { if (x && off > 0 && vs[i + 1] === undefined && i + 1 < vs.length && t[b][c][i + 1] !== undefined && !x.startsWith('\u0004')) vs[i] = S.joined(1) + x; });
+      out[b][c] = Object.fromEntries(vs.map((x, i) => [i + 1, x]).filter(([, x]) => x));
+    }
+  }
+  return out;
+};
+
 const without = (t, ref) => { const [b, c, v] = ref.split(/[ :]/); delete t[b][c][v]; return t; };
 
 /** Puts verses that a source keeps elsewhere where English Bibles have them: { 'ROM 14:24': 'ROM 16:25' }. */
-const move = (t, moves) => {
+export const move = (t, moves) => {
   const out = structuredClone(t), at = (r) => r.split(/[ :]/);
   for (const from of Object.keys(moves)) { const [b, c, v] = at(from); delete out[b][c][v]; }
   for (const [from, to] of Object.entries(moves).sort(([x], [y]) => x.localeCompare(y, 'en', { numeric: true }))) {
@@ -90,15 +157,21 @@ const segond = (t, english) => {
 
 const chineseNotes = (s) => s.replace(/〔[^〕]*〕/g, '').replace(/（有古卷[^（）]*）/g, '').trim() || s;
 
+/** Helpers that need the verse grids, for more-translations.mjs too. */
+export function tools(src, grid, lengths) {
+  const numbering = S.loadNumbering(path.join(src, 'ebible')), hebrew = S.loadGrid(path.join(src, 'ebible'));
+  return { numbering, hebrew, mixed: (t) => sortOut(t, grid, hebrew, numbering), settle: (t) => settle(t, lengths), inStep: (t) => inStep(t, lengths) };
+}
+
 export function loadNew(src, grid) {
   const at = (...p) => path.join(src, ...p);
   const eb = (f) => S.vref(at('ebible/corpus', f), at('ebible'));
-  const numbering = S.loadNumbering(at('ebible'));
-  const hebrew = S.loadGrid(at('ebible'));
+  const { numbering, hebrew, mixed } = tools(src, grid);
   const english = (t) => S.toEnglish(t, numbering);
-  const mixed = (t) => sortOut(t, grid, hebrew, numbering);
   const ob = (f) => at('open-bibles', f);
   const chapters = (id) => S.chapters(at('bible-api/bibles', id));
+  const haggai = () => Object.fromEntries(JSON.parse(fs.readFileSync(at('bible_databases/formats/json/DutSVV.json'), 'utf8')).books.find((b) => b.name === 'Haggai').chapters
+    .map((c) => [c.chapter, Object.fromEntries(c.verses.map((v) => [v.verse, v.text]))]));
   return {
     RV: () => each(english(eb('eng-eng_rv.txt')), (s) => unbracket(s).replace('go1d', 'gold')),
     DBY: () => each(S.zefania(ob('eng-darby.zefania.xml')), (s) => supplied(s).replace(/[*{}]/g, '')),
@@ -113,7 +186,8 @@ export function loadNew(src, grid) {
     LSG: () => each(mixed(segond(S.usfm(at('FRA-B-LSG1910-PD-UBS/p.sfm')), grid)), unbracket),
     LUT: () => each(mixed(S.osis(ob('deu-luther1912.osis.xml'))), unbracket),
     RIV: () => each(S.osis(ob('ita-riveduta.osis.xml')), (s) => s.replace(/\u0092/g, '’').replace(/}/g, '').replace(/\(H[\d:-]+\)\s*/g, '')),
-    SV: () => mixed(S.rechunk(move(unfold(S.zefania(ob('dut-statenvertaling.zefania.xml'))), STATEN), { JOB: hebrew.JOB })),
+    // this copy has Zephaniah 2:15 in place of every verse of Haggai
+    SV: () => ({ ...mixed(S.rechunk(move(unfold(S.zefania(ob('dut-statenvertaling.zefania.xml'))), STATEN), { JOB: hebrew.JOB })), HAG: haggai() }),
     BG: () => each(mixed(S.osis(ob('pol-gdanska.osis.xml'))), (s) => s.replace(/\b\d+\.\d+\s+/g, '').replace(/^"?>/, '').replace(/_/g, ' ').replace(/Gałą˙/g, 'gałąź')),
     SYN: () => each(move(mixed(move(S.zefania(ob('rus-synodal.zefania.xml')), { '1SA 21:16': '1SA 21:15' })), SYNODAL), (s) => s.replace(/\(\d+:\d+\)\s*/g, '').replace(/\s*\|\s*/g, ' ').replace(/\[([^\][]{1,60})\]/g, '_$1_')),
     // 〔…〕 and （有古卷…） hold the translators' notes ("or", "the original has", "some copies"). A verse that is only such a note keeps it.
